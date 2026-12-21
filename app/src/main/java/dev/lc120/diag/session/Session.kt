@@ -25,6 +25,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -121,6 +122,31 @@ class Session(
                 resumeMode = null
             }
         }
+
+    private var autoJob: Job? = null
+
+    /** True once a dongle has connected successfully: the car screen can connect to it without a tap. */
+    val hasLastDevice: Boolean get() = lastDevice.address != null
+
+    /**
+     * Car screen opened: connects without a tap, trying up to [attempts] times [gapMs] apart (the adapter may
+     * still be waking up with the ignition). [connectOnce] starts one attempt and returns false when it cannot
+     * (e.g. no remembered dongle). Stops at the first success, or when the user disconnects.
+     */
+    fun autoConnect(attempts: Int = 3, gapMs: Long = 5_000, connectOnce: () -> Boolean) = synchronized(lock) {
+        autoJob?.cancel()
+        autoJob = scope.launch {
+            repeat(attempts) { i ->
+                val now = _link.value
+                if (now is LinkState.Busy || now is LinkState.Ready) return@launch
+                if (i > 0) log?.info("auto-connect: attempt ${i + 1} of $attempts")
+                if (!connectOnce()) return@launch
+                val end = link.first { it is LinkState.Ready || it is LinkState.Failed || it is LinkState.Disconnected }
+                if (end !is LinkState.Failed) return@launch
+                delay(gapMs)
+            }
+        }
+    }
 
     /** Called when the user (phone, car or notification) asks to disconnect, before the link closes. */
     @Volatile var onUserDisconnect: (() -> Unit)? = null
@@ -240,6 +266,8 @@ class Session(
 
     private fun disconnectLocked() {
         generation++
+        autoJob?.cancel()
+        autoJob = null
         keepAlive = false
         resumeMode = null
         log?.info("disconnect requested")

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug build only: a replayed OBD adapter for demos (see demo/ReplayTarget.kt). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <receiver
+            android:name="dev.lc120.diag.demo.DemoReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver"
+            xmlns:tools="http://schemas.android.com/tools">
+            <intent-filter>
+                <action android:name="dev.lc120.diag.DEMO_CONNECT" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

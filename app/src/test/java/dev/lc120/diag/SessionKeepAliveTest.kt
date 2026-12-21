@@ -136,4 +136,28 @@ class SessionKeepAliveTest {
         await("ready again") { t.opens == 2 && ready() }
         await("dash") { session.poll.value == PollMode.DASH }
     }
+
+    @Test fun autoConnectRetriesUntilReady() {
+        val t = FakeTarget().apply { failNext = 2 }
+        session.autoConnect(attempts = 3, gapMs = 50) { session.connect(t); true }
+        await("ready after retries") { ready() }
+        assertEquals(3, t.opens)
+    }
+
+    @Test fun autoConnectGivesUpAfterAttempts() {
+        val t = FakeTarget().apply { failNext = 10 }
+        session.autoConnect(attempts = 2, gapMs = 50) { session.connect(t); true }
+        Thread.sleep(800)
+        assertEquals(2, t.opens)
+        assertTrue(session.link.value is LinkState.Failed)
+    }
+
+    @Test fun disconnectStopsAutoConnect() {
+        val t = FakeTarget().apply { failNext = 10 }
+        session.autoConnect(attempts = 5, gapMs = 300) { session.connect(t); true }
+        await("first attempt failed") { session.link.value is LinkState.Failed }
+        session.disconnect()
+        Thread.sleep(700)
+        assertEquals(1, t.opens)
+    }
 }

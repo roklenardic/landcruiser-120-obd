@@ -22,6 +22,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,6 +67,7 @@ fun CarTab(app: DiagApp) {
         }
     }
 
+    var autoConnect by remember { mutableStateOf(app.carPrefs.autoConnect) }
     val carW = if (state.carW > 0) state.carW else BackgroundFit.DEFAULT_W
     val carH = if (state.carH > 0) state.carH else BackgroundFit.DEFAULT_H
     val shape = RoundedCornerShape(12.dp)
@@ -73,6 +76,21 @@ fun CarTab(app: DiagApp) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Text("CONNECTION", color = C.subtle, fontSize = 11.sp, letterSpacing = 1.2.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Connect automatically in the car", Modifier.weight(1f))
+            Switch(
+                checked = autoConnect,
+                onCheckedChange = { autoConnect = it; app.carPrefs.autoConnect = it },
+                colors = SwitchDefaults.colors(checkedTrackColor = C.orange, checkedThumbColor = C.surface),
+            )
+        }
+        Text(
+            if (app.session.hasLastDevice) "When the app opens in Android Auto it connects to the adapter you used last."
+            else "Connect once from the Drive tab first; that adapter is then used automatically.",
+            color = C.muted, fontSize = 13.sp,
+        )
+
         Text("BACKGROUND PHOTO", color = C.subtle, fontSize = 11.sp, letterSpacing = 1.2.sp)
         Text("Shown dimmed behind the gauges on the car screen. It stays on this phone.", color = C.muted, fontSize = 13.sp)
 

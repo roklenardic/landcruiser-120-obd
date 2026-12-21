@@ -42,6 +42,7 @@ class DiagApp : Application() {
 
     /** The car-screen background photo and its settings. */
     val background by lazy { BackgroundStore(this) }
+    val carPrefs by lazy { dev.lc120.diag.car.CarPrefs(this) }
 
     /** The last 10 minutes of the status blocks and A/C-related values, for the car's A/C screen. */
     val ac = AcHistory()

@@ -1,5 +1,6 @@
 package dev.lc120.diag.car
 
+import android.bluetooth.BluetoothManager
 import android.content.Intent
 import androidx.car.app.CarAppService
 import androidx.car.app.Screen
@@ -26,6 +27,11 @@ class DiagCarSession : CarSession() {
         val recorder = app.recorder
         val surface = CarSurface(carContext)
         recorder.onCarSessionStarted()
+        // Connect to the last used adapter without a tap (phone Car tab: "Connect automatically").
+        if (app.carPrefs.autoConnect && session.hasLastDevice) {
+            val adapter = carContext.getSystemService(BluetoothManager::class.java)?.adapter
+            session.autoConnect { session.connectLast(adapter) }
+        }
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
                 surface.close()
