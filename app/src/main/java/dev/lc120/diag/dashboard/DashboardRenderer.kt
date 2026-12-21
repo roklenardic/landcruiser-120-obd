@@ -55,10 +55,10 @@ class DashboardRenderer(
 
         dial(canvas, l.boost, dash.boost, shown)
         dial(canvas, l.rpm, dash.rpm, shown)
-        gear(canvas, l.gear, dash.gear, dash.clutchIn)
+        gear(canvas, l.gear, dash.gear)
         val bars = listOf(dash.coolant, dash.battery, dash.intake, dash.rail)
         barsPanel(canvas, l.bars)
-        bars.forEachIndexed { i, g -> bar(canvas, l.bars[i], g, shown, if (g === dash.coolant && dash.warm == true) " · WARM" else "") }
+        bars.forEachIndexed { i, g -> bar(canvas, l.bars[i], g, shown) }
     }
 
     /**
@@ -118,8 +118,8 @@ class DashboardRenderer(
         canvas.drawText(prefix + caption, d.cx, d.cy + d.radius * 0.42f, text)
     }
 
-    /** "GEAR" caption over a rounded tile with the gear number, "C" in orange while the clutch is down, or "—". */
-    private fun gear(canvas: Canvas, b: Box, gear: Int?, clutchIn: Boolean) {
+    /** "GEAR" caption over a rounded tile with the gear number, or "—" when unknown. */
+    private fun gear(canvas: Canvas, b: Box, gear: Int?) {
         val cap = b.height * 0.2f
         label.color = Tokens.SUBTLE
         label.textSize = cap * 0.8f
@@ -133,23 +133,19 @@ class DashboardRenderer(
         val corner = b.width * 0.16f
         canvas.drawRoundRect(rect, corner, corner, fill)
 
-        number.color = when {
-            clutchIn -> Tokens.ORANGE_TEXT
-            gear == null -> Tokens.SUBTLE
-            else -> Tokens.TEXT
-        }
+        number.color = if (gear == null) Tokens.SUBTLE else Tokens.TEXT
         number.textSize = minOf(rect.height() * 0.7f, rect.width() * 0.9f)
         number.textAlign = Paint.Align.CENTER
-        val text = if (clutchIn) "C" else gear?.toString() ?: "—"
+        val text = gear?.toString() ?: "—"
         canvas.drawText(text, cx, rect.centerY() - (number.descent() + number.ascent()) / 2, number)
     }
 
-    private fun bar(canvas: Canvas, b: Box, g: Gauge, shown: Map<String, Double>, suffix: String = "") {
+    private fun bar(canvas: Canvas, b: Box, g: Gauge, shown: Map<String, Double>) {
         label.color = CarPalette.label(g.severity, g.stale)
         label.textSize = b.height * 0.32f
         label.textAlign = Paint.Align.LEFT
         val sev = if (g.stale) Severity.NORMAL else g.severity
-        canvas.drawText(CarText.gaugeLabel(g.label, sev) + suffix, b.left, b.top + b.height * 0.44f, label)
+        canvas.drawText(CarText.gaugeLabel(g.label, sev), b.left, b.top + b.height * 0.44f, label)
 
         number.color = CarPalette.valueText(g.severity, g.stale)
         number.textSize = b.height * 0.46f

@@ -27,9 +27,9 @@ class CsvFormatTest {
     @Test fun headerLockedColumnsFirst() {
         val h = CsvFormat.header(Recording.columns(emptySet()))
         assertTrue(h.startsWith("time,elapsed_s,"))
-        assertTrue(h.endsWith(",boost_bar,clutch,accel_released,engine_warm,mark"))
+        assertTrue(h.endsWith(",boost_bar,ac_compressor,brake,egr_valve,accel_released,mark"))
         assertTrue(h.contains("Engine speed [rpm]"))
-        assertEquals(Recording.LOCKED.size + Recording.ALWAYS.size + Recording.WATCH.size + 7, h.split(",").size)
+        assertEquals(Recording.LOCKED.size + Recording.ALWAYS.size + Recording.WATCH.size + 8, h.split(",").size)
         assertTrue(h.contains("Vehicle speed [km/h]"))
         assertTrue(Recording.WATCH.all { h.contains(it.name) })
     }
@@ -84,14 +84,13 @@ class CsvFormatTest {
 
     @Test fun decodedStatusColumns() {
         val rs = listOf(
-            Reading(Pids.UNKNOWN_D3, null, "0E 00 00 00 03", now, bytes = true),
-            Reading(Pids.UNKNOWN_EE, null, "08 04", now, bytes = true),
-            Reading(Pids.UNKNOWN_EA, null, "8D 00 92", now - 60_000, bytes = true),
+            Reading(Pids.STATUS_E6, null, "24 00 00", now, bytes = true),
+            Reading(Pids.UNKNOWN_EE, null, "08 04", now - 10_000, bytes = true),
         )
-        assertEquals("3", cell(rs, "clutch"))
-        assertEquals("1", cell(rs, "accel_released"))
-        // The warm flag changes once a drive: any age counts.
-        assertEquals("1", cell(rs, "engine_warm"))
-        assertEquals("", cell(emptyList(), "clutch"))
+        assertEquals("1", cell(rs, "ac_compressor"))
+        assertEquals("1", cell(rs, "brake"))
+        // Stale block: empty.
+        assertEquals("", cell(rs, "egr_valve"))
+        assertEquals("", cell(emptyList(), "brake"))
     }
 }

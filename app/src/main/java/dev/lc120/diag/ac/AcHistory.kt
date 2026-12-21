@@ -7,13 +7,16 @@ import dev.lc120.diag.toyota.Pids
 /** One stretch of a bit lane: [on] from [startMs] to [endMs]. */
 data class Segment(val startMs: Long, val endMs: Long, val on: Boolean)
 
-/** A status bit that changed in the window, e.g. "D3 4.7" = block 21D3, data byte 4, bit 7 (0x80). */
-data class Lane(val name: String, val segments: List<Segment>, val onNow: Boolean?)
+/**
+ * A status bit in the window. [name] is "D3 4.7" = block 21D3, data byte 4, bit 7 (0x80); [label] is its
+ * meaning when known ("Compressor"), otherwise the name.
+ */
+data class Lane(val name: String, val segments: List<Segment>, val onNow: Boolean?, val label: String = name)
 
 /**
- * The A/C screen's history: the raw status blocks that may hold the compressor signal (21D3, 21EE)
- * and the values the A/C affects (rpm idle-up, load, battery), for the last [keepMs].
- * No A/C signal is decoded yet (FINDINGS.md), so every bit that changes gets its own lane.
+ * The A/C screen's history: the status blocks (21E6 holds the A/C signal, see FINDINGS.md; 21D3, 21EE) and
+ * the values the A/C affects (rpm idle-up, load, battery), for the last [keepMs]. The compressor always
+ * has a lane; every other bit gets one when it changes, with its meaning when known.
  */
 class AcHistory(private val keepMs: Long = 10 * 60_000L) {
 
@@ -54,13 +57,16 @@ class AcHistory(private val keepMs: Long = 10 * 60_000L) {
             if (samples.size < 2) continue
             val width = samples.maxOf { it.second.size }
             for (byte in 0 until width) for (bit in 7 downTo 0) {
+                val name = laneName(pid, byte, bit)
+                if (name in HIDDEN) continue
                 val states = samples.map { (t, b) -> t to (b.getOrNull(byte)?.let { (it shr bit) and 1 == 1 }) }
                 val seen = states.mapNotNull { it.second }.toSet()
-                if (seen.size < 2) continue
-                add(Lane(laneName(pid, byte, bit), segments(states, nowMs, gapMs), states.last().second.takeIf { nowMs - states.last().first <= gapMs }))
+                if (seen.size < 2 && name != COMPRESSOR) continue
+                val onNow = states.last().second.takeIf { nowMs - states.last().first <= gapMs }
+                add(Lane(name, segments(states, nowMs, gapMs), onNow, NAMES[name] ?: name))
             }
         }
-    }
+    }.sortedBy { if (it.name == COMPRESSOR) 0 else if (it.name in NAMES) 1 else 2 }
 
     private fun segments(states: List<Pair<Long, Boolean?>>, nowMs: Long, gapMs: Long): List<Segment> {
         val out = mutableListOf<Segment>()
@@ -87,7 +93,23 @@ class AcHistory(private val keepMs: Long = 10 * 60_000L) {
     }
 
     companion object {
-        val BLOCKS: List<Pid> = listOf(Pids.UNKNOWN_D3, Pids.UNKNOWN_EE)
+        val BLOCKS: List<Pid> = listOf(Pids.STATUS_E6, Pids.UNKNOWN_D3, Pids.UNKNOWN_EE)
+
+        /** 21E6 byte 1 bit 5: the A/C signal; cycles like a compressor (FINDINGS.md). */
+        const val COMPRESSOR = "E6 1.5"
+
+        /** Known bits (FINDINGS.md, "Status bits decoded"). */
+        val NAMES = mapOf(
+            COMPRESSOR to "Compressor",
+            "E6 1.2" to "Brake",
+            "E6 1.3" to "Electrical load",
+            "E6 1.7" to "Starter",
+            "EE 1.3" to "EGR valve",
+            "EE 2.2" to "Foot off accel",
+        )
+
+        /** The brake again, from the cruise-control block: same as E6 1.2. */
+        val HIDDEN = setOf("D3 5.0", "D3 5.1")
         val VALUES: List<Pid> = listOf(Pids.RPM, Pids.LOAD, Pids.VOLTAGE)
 
         /** "D3 4.7": block, 1-based data byte, bit (7 = 0x80). */

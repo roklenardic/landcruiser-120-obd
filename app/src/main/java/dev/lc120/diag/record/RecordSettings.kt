@@ -10,13 +10,13 @@ object Recording {
     val LOCKED: Set<Pid> = setOf(Pids.MAP, Pids.BARO, Pids.RPM, Pids.COOLANT, Pids.INTAKE_AIR, Pids.VOLTAGE, Pids.RAIL)
 
     /**
-     * Status-bit blocks (FINDINGS.md): always recorded as raw bytes and polled often. D3 holds the clutch,
-     * EE the accelerator contact; the A/C compressor bit may still be in one of them.
+     * Status-bit blocks (FINDINGS.md): always recorded as raw bytes and polled often. E6 holds the A/C signal
+     * and brake, D3 road speed and brake, EE the EGR valve and accelerator contact.
      */
-    val WATCH: List<Pid> = listOf(Pids.UNKNOWN_D3, Pids.UNKNOWN_EE)
+    val WATCH: List<Pid> = listOf(Pids.STATUS_E6, Pids.UNKNOWN_D3, Pids.UNKNOWN_EE)
 
-    /** Always recorded: the gear estimate needs road speed; the EA block holds the engine-warm flag. */
-    val ALWAYS: List<Pid> = listOf(Pids.SPEED, Pids.UNKNOWN_EA)
+    /** Always recorded: the gear estimate needs road speed. */
+    val ALWAYS: List<Pid> = listOf(Pids.SPEED)
 
     val OPTIONAL_VALUES: List<Pid> = Pids.LIVE.filter { it !in LOCKED && it !in ALWAYS }
 

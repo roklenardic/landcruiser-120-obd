@@ -25,12 +25,13 @@ object CsvFormat {
 
     /**
      * Columns decoded from the status blocks (see StatusBits), after the raw bytes: empty when the block is
-     * stale or not recorded. clutch: 0 released, 2 part-way, 3 down.
+     * stale or not recorded. 1 = on / pressed, 0 = off.
      */
     private val DECODED: List<Pair<String, (Map<Int, Reading>, Long) -> String>> = listOf(
-        "clutch" to { r, now -> status(r, now, Pids.UNKNOWN_D3) { StatusBits.clutch(it)?.toString() } },
+        "ac_compressor" to { r, now -> status(r, now, Pids.STATUS_E6) { StatusBits.acCompressor(it)?.bit() } },
+        "brake" to { r, now -> status(r, now, Pids.STATUS_E6) { StatusBits.brake(it)?.bit() } },
+        "egr_valve" to { r, now -> status(r, now, Pids.UNKNOWN_EE) { StatusBits.egrValve(it)?.bit() } },
         "accel_released" to { r, now -> status(r, now, Pids.UNKNOWN_EE) { StatusBits.accelReleased(it)?.bit() } },
-        "engine_warm" to { r, now -> status(r, now, Pids.UNKNOWN_EA, Long.MAX_VALUE) { StatusBits.warm(it)?.bit() } },
     )
 
     private fun Boolean.bit() = if (this) "1" else "0"

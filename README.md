@@ -48,18 +48,17 @@ adb shell run-as dev.lc120.diag cat files/recordings/drive-….csv > captures/dr
 ## Android Auto (car screen)
 
 The app appears in Android Auto as a navigation app (that is what allows it to draw its own gauges).
-Main screen: boost and RPM dials, an estimated gear (from speed / rpm, see FINDINGS.md; an orange **C** while the
-clutch is down), coolant / intake air / battery / rail bars (coolant adds **· WARM** once the ECU reports the engine
-warm), in brand orange; a warning turns amber or coral with ⚠. Tap the screen to show the ⋮ button
+Main screen: boost and RPM dials, an estimated gear (from speed / rpm, see FINDINGS.md), coolant / intake air /
+battery / rail bars, in brand orange; a warning turns amber or coral with ⚠. Tap the screen to show the ⋮ button
 (top right); it opens a menu with:
 
 - **Connect / Disconnect**: connects to the dongle last used on the phone (connect once from the phone first).
   A link started from the car ends when Android Auto ends (ignition off, cable out).
 - **Start / Stop recording**: start or stop recording the drive (an orange REC timer shows next to the status).
 - **Mark**: a numbered mark in the recording and the session log.
-- **A/C**: the last 5 minutes as moving graphs: an on/off lane for every status bit (`21D3`, `21EE`) that changed,
-  and rpm, load and battery voltage. The compressor bit is not identified yet; switch the A/C on and off and see
-  which lane follows. The history (10 min) builds up whenever the car dashboard is open.
+- **A/C**: the last 5 minutes as moving graphs: the compressor (A/C signal, `21E6`) with an ON/off readout, other
+  status bits that changed (brake, EGR valve, foot off the accelerator, unknown bits by number), and rpm, load and
+  battery voltage. The history (10 min) builds up whenever the car dashboard is open.
 - **Trouble codes**: reads the engine ECU's codes (Toyota `13B0`, `1380`, OBD `03` stored and `07` pending) and
   lists them with descriptions; *Read again* repeats it. Read-only: codes are never cleared.
 - **Details**: list of all live values with raw bytes.
@@ -70,8 +69,8 @@ It never starts navigation, so Google Maps guidance keeps running when you switc
 `reference/assets/dtc-descriptions.tsv` when that local, git-ignored file exists at build time; without it the app
 shows each code with its family (engine/chassis/body, generic or Toyota-specific).
 
-**Recordings** also get decoded columns after `boost_bar`: `clutch` (0 released, 2 part-way, 3 down),
-`accel_released` (0/1) and `engine_warm` (0/1).
+**Recordings** also get decoded columns after `boost_bar`: `ac_compressor`, `brake`, `egr_valve` and
+`accel_released` (1 = on). *Injection volume* (mm³/stroke) can be ticked as an extra value.
 
 **Background photo:** the phone's **Car** tab picks a photo (Android photo picker, no storage permission) that
 is drawn centre-cropped and dimmed behind both car screens. The app keeps its own shrunk copy. After the first

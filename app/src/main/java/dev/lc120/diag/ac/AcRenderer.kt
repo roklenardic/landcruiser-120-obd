@@ -13,7 +13,8 @@ import dev.lc120.diag.theme.Tokens
 import java.util.Locale
 
 /**
- * Draws the A/C screen: a title row, on/off lanes for the status bits that changed, then rpm, load and
+ * Draws the A/C screen: a title row with the compressor state, on/off lanes (compressor first, then the
+ * status bits that changed), then rpm, load and
  * battery as lines, all over the same moving 5-minute time axis (now at the right edge).
  */
 class AcRenderer(
@@ -64,9 +65,15 @@ class AcRenderer(
         text.textSize = h * 0.075f
         canvas.drawText("A/C", x(0.03f), y(0.10f), text)
         val titleEnd = x(0.03f) + text.measureText("A/C ")
-        text.color = Tokens.SUBTLE
         text.textSize = h * 0.042f
-        val sub = if (connected) "compressor bit not identified yet · status bits that changed:" else "Not connected"
+        val compressor = lanes.firstOrNull { it.name == AcHistory.COMPRESSOR }?.onNow
+        val sub = when {
+            !connected -> "Not connected"
+            compressor == true -> "compressor ON"
+            compressor == false -> "compressor off"
+            else -> "waiting for the A/C signal…"
+        }
+        text.color = if (connected && compressor == true) Tokens.ORANGE_TEXT else Tokens.SUBTLE
         canvas.drawText(ellipsize(sub, x(0.86f) - titleEnd), titleEnd + h * 0.02f, y(0.10f), text)
 
         val labelLeft = x(0.03f)
@@ -96,7 +103,7 @@ class AcRenderer(
             text.color = Tokens.MUTED
             text.textSize = h * 0.045f
             text.textAlign = Paint.Align.LEFT
-            val msg = if (connected) "No status bit changed in the last 5 min. Switch the A/C on and off."
+            val msg = if (connected) "Waiting for the status blocks…"
             else "Connect the dongle to see the status bits."
             canvas.drawText(ellipsize(msg, plotRight - labelLeft), labelLeft, (laneTop + laneBottom) / 2, text)
         } else {
@@ -108,8 +115,7 @@ class AcRenderer(
                 mono.textAlign = Paint.Align.LEFT
                 mono.textSize = laneH * 0.5f
                 mono.color = if (lane.onNow == true) Tokens.ORANGE_TEXT else Tokens.MUTED
-                val hint = if (lane.name == CANDIDATE) " A/C?" else ""
-                canvas.drawText(ellipsize(lane.name + hint, plotLeft - labelLeft - h * 0.02f, mono), labelLeft, mid + laneH * 0.18f, mono)
+                canvas.drawText(ellipsize(lane.label, plotLeft - labelLeft - h * 0.02f, mono), labelLeft, mid + laneH * 0.18f, mono)
                 for (s in lane.segments) {
                     val l = maxOf(plotLeft, tx(s.startMs))
                     val r = minOf(plotRight, tx(s.endMs))
@@ -187,10 +193,5 @@ class AcRenderer(
         if (paint.measureText(s) <= maxW) return s
         val n = paint.breakText(s, true, maxW - paint.measureText("…"), null)
         return s.take(maxOf(0, n)) + "…"
-    }
-
-    companion object {
-        /** The bit that toggled in the 12 December capture, suspected A/C (FINDINGS.md). */
-        const val CANDIDATE = "D3 4.7"
     }
 }

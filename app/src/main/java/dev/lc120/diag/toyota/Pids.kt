@@ -35,11 +35,11 @@ object Pids {
     /** Multi-byte Toyota block; only the first byte (accelerator %) is known. */
     val ACCEL_BLOCK = Pid(0xDD, "Accel position (DD)", "%", true, 1) { it[0] / 2.55 }
 
-    val UNKNOWN_D3 = Pid(0xD3, "D3 status bits (speed / clutch)", "", false)
+    val UNKNOWN_D3 = Pid(0xD3, "D3 status bits (speed / brake)", "", false)
     val UNKNOWN_DF = Pid(0xDF, "DF block (rail pressure?)", "", false)
-    val UNKNOWN_E6 = Pid(0xE6, "E6 block", "", false)
-    val UNKNOWN_EA = Pid(0xEA, "EA block (engine warm flag)", "", false)
-    val UNKNOWN_EE = Pid(0xEE, "EE status bits (accel released / fuel cut?)", "", false)
+    val STATUS_E6 = Pid(0xE6, "E6 status bits (A/C / brake / el. load)", "", false)
+    val UNKNOWN_EA = Pid(0xEA, "EA block (EGR lift / close learn)", "", false)
+    val UNKNOWN_EE = Pid(0xEE, "EE status bits (EGR valve / accel released)", "", false)
 
     /** Listed as supported by the ECU (2100 bitmap); not yet checked against a reference reading. */
     val INTAKE_AIR = Pid(0x0F, "Intake air", "°C", false) { it[0] - 40.0 }
@@ -47,14 +47,17 @@ object Pids {
     /** Standard PID 23, fuel rail gauge pressure (256A+B) x 10 kPa, shown in MPa. Listed by the ECU; unverified. */
     val RAIL = Pid(0x23, "Rail pressure", "MPa", false, 1) { (it[0] * 256 + it[1]) / 100.0 }
 
+    /** `21AD` bytes 22–23: fuel injected per stroke (FINDINGS.md); idle ≈ 5–6, full load 40+. */
+    val INJ_VOLUME = Pid(0xAD, "Injection volume", "mm³/st", true, 1) { (it[21] * 256 + it[22]) / 51.2 }
+
     /** Listed as supported by the ECU but never read by ELMScan: candidates for oil temperature. */
-    val HUNT = listOf(0xAD, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA, 0xC2, 0xDE, 0xE2, 0xE3, 0xE4, 0xF1)
+    val HUNT = listOf(0xB6, 0xB7, 0xB8, 0xB9, 0xBA, 0xC2, 0xDE, 0xE2, 0xE3, 0xE4, 0xF1)
         .map { Pid(it, "21%02X (unknown)".format(it), "", false) }
 
-    val LIVE = listOf(RPM, SPEED, COOLANT, INTAKE_AIR, RAIL, LOAD, MAP, MAF, EGR_TARGET, ACCEL_BLOCK, VOLTAGE, BARO, RUN_TIME)
+    val LIVE = listOf(RPM, SPEED, COOLANT, INTAKE_AIR, RAIL, LOAD, MAP, MAF, INJ_VOLUME, EGR_TARGET, ACCEL_BLOCK, VOLTAGE, BARO, RUN_TIME)
 
     /** For decoding: the unknown blocks plus RPM and coolant for context, then the oil-temperature hunt. */
-    val RAW = listOf(UNKNOWN_D3, ACCEL_BLOCK, UNKNOWN_DF, UNKNOWN_E6, UNKNOWN_EA, UNKNOWN_EE, RPM, COOLANT) + HUNT
+    val RAW = listOf(UNKNOWN_D3, ACCEL_BLOCK, UNKNOWN_DF, STATUS_E6, UNKNOWN_EA, UNKNOWN_EE, RPM, COOLANT) + HUNT
 
     val ALL = (LIVE + RAW).distinctBy { it.id }
 }

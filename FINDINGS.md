@@ -102,46 +102,38 @@ shifting) and clear while it matches one, and that follows marked clutch presses
 Sources: `drive-20261221-163630.csv` (DASH plan with D3/EE watched) and `session-20261221-164424.log`
 (Lab raw tab polling 21 blocks round-robin, about 450 replies each, coolant 52 → 76 °C, speed up to 96 km/h).
 
-Identified (consistent over the whole drive):
+**Corrected later the same day** with ELMScan's own sensor table (next section). Confirmed meanings:
 
-- **`21D3` byte 1 = road speed, km/h.** Climbs 0x00 → 0x3B (59) and 0x60 (96) in step with `210D`, within
-  1–2 km/h; it arrives with the status block, so it is a free extra speed reading.
-- **`21D3` byte 5 = clutch pedal.** `03` = pressed fully, `02` = part-way (seen for one sample on the way
-  down/up), `00` = released. It is `03` whenever the car rolls at 7–18 km/h with the engine at idle (~830 rpm,
-  so disconnected from the wheels), at the end of every stop and while waiting at idle in gear; it clears as
-  the car moves off. Two bits, most likely the two clutch switches (upper/cruise and start switch).
-- **`21EE` byte 2 bit 2 (`04`) = accelerator released** (idle contact): set whenever the pedal reads 0 %, clear
-  as soon as it is pressed.
-- **`21DF` byte 9 and `21EA` byte 3: `50` → `92` = engine warm.** Both flip once, at 16:50:37, as coolant
-  passed ~71 °C (coolant then rose quickly to 76 °C: thermostat opening).
+- **`21D3` byte 1 = road speed, km/h** (ELMScan: cruise-control vehicle speed). Within 1–2 km/h of `210D`.
+- **`21D3` byte 5 bits 0–1 = stop-light switches 1 and 2: the brake pedal, not the clutch.** Braking to a stop
+  explains the "rolling at idle rpm" pattern I first read as the clutch. `21E6` byte 1 bit 2 (stop-light switch)
+  agrees with it in 439 of 451 samples of the Lab session; the rest are timing.
+- **`21E6` byte 1 bit 5 = A/C signal (compressor).** In the Lab session it was on for 3–4 s every ~25 s for
+  ten minutes, regardless of driving: the compressor clutch cycling in the cold (A/C was on).
+- **`21EE` byte 1 bit 3 (`08`) = EGR VSV** (EGR vacuum switching valve), not fuel cut.
+- **`21EE` byte 2 bit 2 (`04`) = accelerator released** (our own finding; ELMScan has no name for this bit).
+- **`21EA` byte 3 50 → 92** at 16:50:37 is the low byte of the *EGR close learn value* (`21EA` bytes 2–3,
+  /13107.2 V) updating once warm, not an "engine warm" flag. `21DF` byte 9 changed with it (no name).
+- **`21AD` = injection data**: byte 23–24 (`getwordbe(21)`) / 51.2 = injection volume mm³/stroke (idle 5–6,
+  up to ~43 under load in the Lab session); bytes 18–21 = injection feedback per cylinder, /6.4 − 10 mm³/st
+  (all within ±0.5); main injection period and timing in bytes 5–6 and 13–14.
 
-Candidates (need a second look):
-
-- `21D3` byte 4 bit 7 (`80`): set under moderate/high pedal (accelerating, ≳ 10–20 %), clear on lift-off and at
-  idle. Possibly EGR cut-off or a load/boost-control state; compare with Target EGR on the next drive.
-- `21EE` byte 1 bit 3 (`08`): short pulses (1–3 s) that line up with clutch presses and gear changes, and one
-  21 s stretch right after start-up (16:36:49–16:37:10, clutch held). Not a compressor pattern (no regular
-  cycling independent of the driver), so the A/C compressor bit is **still not found**.
-- `21AD` bytes 18–21: four slow values around 0x3D–0x43 (centred on 0x40), one per cylinder: likely
-  injection-quantity correction (cylinder balance) for cylinders 1–4.
-- `21BA` / `21DE` bytes 1 and 2: two pedal channels (0x28–0x82 and 0x51–0xAA, moving together): accelerator
-  sensors VPA / VPA2.
-- `21B6` byte 5 = coolant (same as `2105`); `21B6` bytes 7–8, `21B7` bytes 6–7, `21DF` bytes 1–2 = rpm × 4
-  (same as `210C`).
-- `21BA` byte 6 counts up by one every 61 s (a minute counter); `21B7` byte 2 (02 → 04) and `21B8` byte 5
-  (8A → 8C) creep up over the session: slow temperatures or counters, not oil temperature (too slow next to
-  coolant).
+Not fitting this ECU: ELMScan's `21DF` "target common rail pressure" reads a constant 5.11 MPa here; `21D3`
+byte 4 bit 7 is "cruise operation status" in its list but follows hard acceleration on this truck.
+The clutch has no signal on this ECU (no switch bit changed with clutch presses alone).
 
 ## What ELMScan knows (from its app, 21 December 2026)
 
-Looked at ELMScan Toyota 1.11.1 (native `libOBDII.so`) for facts only. Its per-sensor formulas (request,
-byte, scaling) are encrypted and were **not** decrypted. Plain facts:
+Looked at ELMScan Toyota 1.11.1 (native `libOBDII.so`) for facts. Its per-sensor formulas are stored
+encrypted (a ZIP-style stream cipher with a built-in key); on the owner's request they were decrypted for
+the "Toyota EFI 2006 ECU" profile. The full table stays local (`reference/elmscan-efi2006-table.txt`,
+git-ignored); only facts checked against our own data are written here. Request = `21` + (id / 1000).
 
 - Sensor names the Toyota engine profiles offer include *Injection Feedback Val #1–#4* (supports the
   `21AD` bytes 18–21 cylinder-balance guess), *Injection Volume* (mm³/stroke: the input for real diesel
   fuel consumption), *Accelerator Idle Position* (matches `21EE` byte 2 bit 2), *Stop Light Switch 1/2*,
-  main/pilot injection timing and period, and a fuel-cut state ("FC On / FC Off"). `21EE` byte 1 bit 3
-  (set on lift-off at speed) may be that fuel-cut flag. No engine-side "A/C signal" name was seen.
+  main/pilot injection timing and period. The decrypted table places *A/C Signal*, *Stop Light Switch*,
+  *Electrical Load Signal*, *Starter Signal* and *Fuel Cut Condition* in `21E6` (see above).
 - Its "Toyota EFI 2006 ECU" profile: support bitmaps `2100 2120 2140 2180 2190 21A0 21B0 21C0 21E0 21E1
   2101 0900 3000 3020`; vehicle info `0902 0904 21C1`; trouble codes via `21E1 2101 13B0 1380 07`, freeze
   frames `020200 020201`.

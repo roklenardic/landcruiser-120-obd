@@ -72,4 +72,21 @@ class AcHistoryTest {
         assertNull(AcHistory.parse("NO DATA"))
         assertEquals(listOf(0, 0x80), AcHistory.parse("00 80")!!.toList())
     }
+
+    @Test fun compressorLaneComesFirstAndAlwaysShows() {
+        val h = AcHistory()
+        fun e6(raw: String, t: Long) = Reading(Pids.STATUS_E6, null, raw, t, bytes = true)
+        // Compressor off the whole time, brake pressed then released.
+        h.sample(mapOf(Pids.STATUS_E6.id to e6("04 00 00", 0)), 0)
+        h.sample(mapOf(Pids.STATUS_E6.id to e6("00 00 00", 1000)), 1000)
+        val lanes = h.lanes(0, 1000)
+        assertEquals(listOf("Compressor", "Brake"), lanes.map { it.label })
+        assertEquals(false, lanes.first().onNow)
+    }
+
+    @Test fun duplicateBrakeBitsFromD3AreHidden() {
+        val h = AcHistory()
+        feed(h, listOf("00 00 00 00 03", "00 00 00 00 00"))
+        assertTrue(h.lanes(0, 1000).isEmpty())
+    }
 }

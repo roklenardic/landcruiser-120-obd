@@ -69,17 +69,17 @@ object PollPlans {
     /** The dials, plus road speed in the same cycle as rpm for the gear estimate. */
     private val DASH_FAST = listOf(Pids.RPM, Pids.MAP, Pids.SPEED)
 
-    /** Status blocks: clutch and road speed (D3), accelerator contact (EE), maybe the A/C bit; always watched. */
-    private val STATUS = listOf(Pids.UNKNOWN_D3, Pids.UNKNOWN_EE)
+    /** Status blocks: A/C signal and brake (E6), road speed (D3), EGR valve and accelerator contact (EE). */
+    private val STATUS = listOf(Pids.STATUS_E6, Pids.UNKNOWN_D3, Pids.UNKNOWN_EE)
 
     /**
      * Car dashboard: the dials and road speed every cycle, the bars in turn, the status blocks in turn
-     * (clutch on the gear tile, A/C history), barometric pressure and the engine-warm flag now and then.
+     * (A/C history), barometric pressure now and then.
      */
     val DASH = PollPlan(
         fast = DASH_FAST,
         slow = listOf(Pids.COOLANT, Pids.INTAKE_AIR, Pids.VOLTAGE, Pids.RAIL),
-        rare = listOf(Pids.BARO, Pids.UNKNOWN_EA),
+        rare = listOf(Pids.BARO),
         rareEvery = 20,
         watch = STATUS,
     )

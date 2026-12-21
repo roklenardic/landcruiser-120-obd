@@ -88,25 +88,4 @@ class DashboardModelTest {
         assertEquals("92", g.text)
         assertEquals("MPa", g.unit)
     }
-
-    private fun block(pid: Pid, raw: String, ageMs: Long = 0) = pid.id to Reading(pid, null, raw, now - ageMs, bytes = true)
-
-    @Test fun clutchDownHidesGearAndShowsC() {
-        // 3rd-gear cluster (16.5 km/h per 1000 rpm), clutch released: a gear.
-        val moving = arrayOf(r(Pids.SPEED, 33.0), r(Pids.RPM, 2000.0))
-        assertEquals(3, build(*moving, block(Pids.UNKNOWN_D3, "21 00 00 00 00")).gear)
-        val d = build(*moving, block(Pids.UNKNOWN_D3, "21 00 00 00 03"))
-        assertTrue(d.clutchIn)
-        assertEquals(null, d.gear)
-    }
-
-    @Test fun staleClutchIsIgnored() {
-        assertFalse(build(block(Pids.UNKNOWN_D3, "00 00 00 00 03", ageMs = 5_000)).clutchIn)
-    }
-
-    @Test fun warmFlag() {
-        assertEquals(null, build().warm)
-        assertEquals(false, build(block(Pids.UNKNOWN_EA, "8D 00 50")).warm)
-        assertEquals(true, build(block(Pids.UNKNOWN_EA, "8D 00 92", ageMs = 600_000)).warm)
-    }
 }
