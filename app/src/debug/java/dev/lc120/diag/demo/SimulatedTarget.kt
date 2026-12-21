@@ -76,6 +76,7 @@ private class SimulatedTransport : Transport {
     private val incoming = LinkedBlockingQueue<ByteArray>()
     private val timer = Executors.newSingleThreadScheduledExecutor()
     @Volatile private var closed = false
+    @Volatile private var pending: java.util.concurrent.ScheduledFuture<*>? = null
 
     override fun read(buffer: ByteArray): Int {
         val b = incoming.take()
@@ -87,6 +88,15 @@ private class SimulatedTransport : Transport {
     override fun write(bytes: ByteArray) {
         if (closed) throw java.io.IOException("closed")
         val cmd = String(bytes).trim()
+        // Like the ELM327: bytes arriving while a request is still running interrupt it; it answers
+        // "STOPPED" and the interrupting command is dropped.
+        pending?.let { p ->
+            if (!p.isDone && p.cancel(false)) {
+                incoming.put("STOPPED\r\r>".toByteArray())
+                pending = null
+                return
+            }
+        }
         val s = (System.currentTimeMillis() - started) / 1000.0
         val reply = when {
             cmd == "ATZ" -> "ATZ\rELM327 v2.3"
@@ -95,7 +105,7 @@ private class SimulatedTransport : Transport {
         }
         // About as quick as the real adapter on the CAN bus.
         val delayMs = if (cmd.startsWith("AT")) 20L else 70L
-        timer.schedule({ if (!closed) incoming.put("$reply\r\r>".toByteArray()) }, delayMs, TimeUnit.MILLISECONDS)
+        pending = timer.schedule({ if (!closed) incoming.put("$reply\r\r>".toByteArray()) }, delayMs, TimeUnit.MILLISECONDS)
     }
 
     override fun close() {

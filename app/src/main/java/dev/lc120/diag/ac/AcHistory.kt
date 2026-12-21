@@ -108,8 +108,11 @@ class AcHistory(private val keepMs: Long = 10 * 60_000L) {
             "EE 2.2" to "Foot off accel",
         )
 
-        /** The brake again, from the cruise-control block: same as E6 1.2. */
-        val HIDDEN = setOf("D3 5.0", "D3 5.1")
+        /**
+         * Not on/off signals: `21D3` byte 1 is the road speed in km/h, and D3 5.0 / 5.1 are the brake again
+         * (same as E6 1.2).
+         */
+        val HIDDEN = (0..7).map { "D3 1.$it" }.toSet() + setOf("D3 5.0", "D3 5.1")
         val VALUES: List<Pid> = listOf(Pids.RPM, Pids.LOAD, Pids.VOLTAGE)
 
         /** "D3 4.7": block, 1-based data byte, bit (7 = 0x80). */

@@ -17,7 +17,9 @@ published in the store.
 | Version | `versionCode` / `versionName` in `app/build.gradle.kts`; raise `versionCode` for every upload |
 | Bundle | `./gradlew bundleRelease` → `app/build/outputs/bundle/release/app-release.aab` |
 | Privacy policy | `PRIVACY.md` (fill in the contact e-mail, publish as a page) |
-| Store images | `store/icon-512.png`, `store/feature-1024x500.png` |
+| Store listing | `store/listing.md`: descriptions, release notes, foreground-service answer |
+| Store images | `store/icon-512.png`, `store/feature-1024x500.png`, `store/phone/` screenshots, `store/car/` car screens |
+| FGS video | `store/fgs-demo.mp4` (upload to YouTube as Unlisted, paste the link) |
 
 ## Upload key (local only, never in git)
 

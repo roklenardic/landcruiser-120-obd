@@ -45,8 +45,8 @@ class AcHistoryTest {
 
     @Test fun gapEndsSegment() {
         val h = AcHistory()
-        h.sample(mapOf(Pids.UNKNOWN_D3.id to d3("80", 0)), 0)
-        h.sample(mapOf(Pids.UNKNOWN_D3.id to d3("00", 20_000)), 20_000)
+        h.sample(mapOf(Pids.UNKNOWN_D3.id to d3("00 00 00 80", 0)), 0)
+        h.sample(mapOf(Pids.UNKNOWN_D3.id to d3("00 00 00 00", 20_000)), 20_000)
         val seg = h.lanes(0, 20_000).single().segments
         assertEquals(Segment(0, 5_000, true), seg.first())
     }
@@ -88,5 +88,11 @@ class AcHistoryTest {
         val h = AcHistory()
         feed(h, listOf("00 00 00 00 03", "00 00 00 00 00"))
         assertTrue(h.lanes(0, 1000).isEmpty())
+    }
+
+    @Test fun roadSpeedByteHasNoLanes() {
+        val h = AcHistory()
+        feed(h, listOf("10 00 00 00 00", "2F 00 00 00 00", "35 00 00 00 00"))
+        assertTrue(h.lanes(0, 2000).none { it.name.startsWith("D3 1.") })
     }
 }
