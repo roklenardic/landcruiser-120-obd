@@ -35,11 +35,11 @@ object Pids {
     /** Multi-byte Toyota block; only the first byte (accelerator %) is known. */
     val ACCEL_BLOCK = Pid(0xDD, "Accel position (DD)", "%", true, 1) { it[0] / 2.55 }
 
-    val UNKNOWN_D3 = Pid(0xD3, "D3 status bits (clutch / A/C / el. load?)", "", false)
+    val UNKNOWN_D3 = Pid(0xD3, "D3 status bits (speed / clutch)", "", false)
     val UNKNOWN_DF = Pid(0xDF, "DF block (rail pressure?)", "", false)
     val UNKNOWN_E6 = Pid(0xE6, "E6 block", "", false)
-    val UNKNOWN_EA = Pid(0xEA, "EA block (EGR learn?)", "", false)
-    val UNKNOWN_EE = Pid(0xEE, "EE status bits (clutch?)", "", false)
+    val UNKNOWN_EA = Pid(0xEA, "EA block (engine warm flag)", "", false)
+    val UNKNOWN_EE = Pid(0xEE, "EE status bits (accel released / fuel cut?)", "", false)
 
     /** Listed as supported by the ECU (2100 bitmap); not yet checked against a reference reading. */
     val INTAKE_AIR = Pid(0x0F, "Intake air", "°C", false) { it[0] - 40.0 }

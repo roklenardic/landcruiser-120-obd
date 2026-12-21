@@ -4,6 +4,7 @@ import dev.lc120.diag.dashboard.DashboardModel
 import dev.lc120.diag.session.Reading
 import dev.lc120.diag.toyota.Pid
 import dev.lc120.diag.toyota.Pids
+import dev.lc120.diag.toyota.StatusBits
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -18,8 +19,30 @@ object CsvFormat {
         add("elapsed_s")
         columns.forEach { add(quote(if (it.unit.isEmpty()) it.name else "${it.name} [${it.unit}]")) }
         add("boost_bar")
+        DECODED.forEach { add(it.first) }
         add("mark")
     }.joinToString(",")
+
+    /**
+     * Columns decoded from the status blocks (see StatusBits), after the raw bytes: empty when the block is
+     * stale or not recorded. clutch: 0 released, 2 part-way, 3 down.
+     */
+    private val DECODED: List<Pair<String, (Map<Int, Reading>, Long) -> String>> = listOf(
+        "clutch" to { r, now -> status(r, now, Pids.UNKNOWN_D3) { StatusBits.clutch(it)?.toString() } },
+        "accel_released" to { r, now -> status(r, now, Pids.UNKNOWN_EE) { StatusBits.accelReleased(it)?.bit() } },
+        "engine_warm" to { r, now -> status(r, now, Pids.UNKNOWN_EA, Long.MAX_VALUE) { StatusBits.warm(it)?.bit() } },
+    )
+
+    private fun Boolean.bit() = if (this) "1" else "0"
+
+    private fun status(
+        readings: Map<Int, Reading>, nowMs: Long, pid: Pid, limitMs: Long = DashboardModel.STALE_MS,
+        decode: (IntArray) -> String?,
+    ): String {
+        val r = readings[pid.id]
+        if (!fresh(r, nowMs, limitMs)) return ""
+        return StatusBits.parse(r!!.raw)?.let(decode) ?: ""
+    }
 
     fun row(
         nowMs: Long,
@@ -34,6 +57,7 @@ object CsvFormat {
         add(String.format(Locale.US, "%.1f", (nowMs - startMs) / 1000.0))
         columns.forEach { add(cell(it, readings[it.id], nowMs, staleMs(it))) }
         add(boost(readings, nowMs))
+        DECODED.forEach { add(it.second(readings, nowMs)) }
         add(mark?.let { quote(it, force = true) } ?: "")
     }.joinToString(",")
 

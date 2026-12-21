@@ -10,18 +10,18 @@ object Recording {
     val LOCKED: Set<Pid> = setOf(Pids.MAP, Pids.BARO, Pids.RPM, Pids.COOLANT, Pids.INTAKE_AIR, Pids.VOLTAGE, Pids.RAIL)
 
     /**
-     * Status-bit blocks that may hold the clutch switch (FINDINGS.md): always recorded as raw bytes and
-     * polled often, with road speed for the gear, so a clutch press can be found after a drive.
+     * Status-bit blocks (FINDINGS.md): always recorded as raw bytes and polled often. D3 holds the clutch,
+     * EE the accelerator contact; the A/C compressor bit may still be in one of them.
      */
     val WATCH: List<Pid> = listOf(Pids.UNKNOWN_D3, Pids.UNKNOWN_EE)
 
-    /** Always recorded: the gear estimate needs road speed. */
-    val ALWAYS: List<Pid> = listOf(Pids.SPEED)
+    /** Always recorded: the gear estimate needs road speed; the EA block holds the engine-warm flag. */
+    val ALWAYS: List<Pid> = listOf(Pids.SPEED, Pids.UNKNOWN_EA)
 
     val OPTIONAL_VALUES: List<Pid> = Pids.LIVE.filter { it !in LOCKED && it !in ALWAYS }
 
     /** Blocks we cannot decode yet: recorded as raw bytes, for the oil-temperature hunt. */
-    val RAW_BLOCKS: List<Pid> = Pids.RAW.filter { it.decode == null && it !in WATCH }
+    val RAW_BLOCKS: List<Pid> = Pids.RAW.filter { it.decode == null && it !in WATCH && it !in ALWAYS }
 
     /**
      * Locked values in LIVE order, road speed, then the selected optional values, the watched blocks

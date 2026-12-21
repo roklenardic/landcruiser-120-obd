@@ -17,8 +17,8 @@ import dev.lc120.diag.record.Recorder
 import dev.lc120.diag.session.Session
 
 /**
- * The ⋮ menu of the dashboard: Connect/Disconnect, Rec/Stop rec, Mark, A/C and Details.
- * An action goes back to the dashboard at once; A/C and Details replace the menu.
+ * The ⋮ menu of the dashboard: Connect/Disconnect, Rec/Stop rec, Mark, A/C, Trouble codes and Details.
+ * An action goes back to the dashboard at once; the screens replace the menu.
  */
 class MenuScreen(
     carContext: CarContext,
@@ -60,6 +60,10 @@ class MenuScreen(
             .addItem(row("A/C") {
                 screenManager.pop()
                 screenManager.push(AcScreen(carContext, session, surface, ac))
+            })
+            .addItem(row("Trouble codes") {
+                screenManager.pop()
+                screenManager.push(CodesScreen(carContext, session))
             })
             .addItem(row("Details") {
                 screenManager.pop()

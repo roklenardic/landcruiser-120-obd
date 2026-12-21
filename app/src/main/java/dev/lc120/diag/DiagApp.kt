@@ -19,6 +19,8 @@ import dev.lc120.diag.dashboard.DashboardModel
 import dev.lc120.diag.dashboard.TrendHistory
 import dev.lc120.diag.ac.AcHistory
 import dev.lc120.diag.background.BackgroundStore
+import dev.lc120.diag.dtc.Dtc
+import dev.lc120.diag.dtc.DtcDescriptions
 import java.io.File
 
 class DiagApp : Application() {
@@ -31,6 +33,12 @@ class DiagApp : Application() {
 
     /** The last minute of each dashboard value, for the phone's trend lines. */
     val trends = TrendHistory()
+
+    /** Trouble-code descriptions (empty when the build has no description list). */
+    val dtcDescriptions by lazy { DtcDescriptions.load(this) }
+
+    /** The last trouble-code read, shared by the phone tab and the car screen. */
+    @Volatile var lastDtcReport: Dtc.Report? = null
 
     /** The car-screen background photo and its settings. */
     val background by lazy { BackgroundStore(this) }

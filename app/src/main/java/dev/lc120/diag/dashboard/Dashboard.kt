@@ -3,6 +3,7 @@ package dev.lc120.diag.dashboard
 import dev.lc120.diag.session.Reading
 import dev.lc120.diag.toyota.Pid
 import dev.lc120.diag.toyota.Pids
+import dev.lc120.diag.toyota.StatusBits
 import java.util.Locale
 import kotlin.math.max
 
@@ -29,6 +30,10 @@ data class Dashboard(
     val rail: Gauge,
     /** Estimated gear (1-based), null when unknown: standing, clutch in, or no fresh speed and rpm. */
     val gear: Int? = null,
+    /** Clutch pedal down (fresh `21D3`): the gear tile shows C. */
+    val clutchIn: Boolean = false,
+    /** The ECU's engine-warm flag (`21EA`), any age; null until read. */
+    val warm: Boolean? = null,
 )
 
 /** Turns session readings into the six car-screen gauges (scales and limits from the design spec). */
@@ -59,7 +64,10 @@ object DashboardModel {
 
         val (speed, speedStale) = fresh(Pids.SPEED)
         val (rpmNow, rpmStale) = fresh(Pids.RPM)
-        val gear = if (speedStale || rpmStale) null else Gear.estimate(speed, rpmNow)
+        val d3 = readings[Pids.UNKNOWN_D3.id]?.takeIf { nowMs - it.timeMs <= STALE_MS }?.let { StatusBits.parse(it.raw) }
+        val clutchIn = d3?.let { StatusBits.clutchIn(it) } == true
+        val gear = if (speedStale || rpmStale || clutchIn) null else Gear.estimate(speed, rpmNow)
+        val warm = readings[Pids.UNKNOWN_EA.id]?.let { StatusBits.parse(it.raw) }?.let { StatusBits.warm(it) }
 
         return Dashboard(
             boost = gauge("BOOST", "bar", boost, boostStale, "%.1f", 0.0, 1.5) { Severity.NORMAL },
@@ -79,6 +87,8 @@ object DashboardModel {
             },
             rail = gauge(Pids.RAIL, "RAIL", "MPa", "%.0f", 0.0, 160.0) { Severity.NORMAL },
             gear = gear,
+            clutchIn = clutchIn,
+            warm = warm,
         )
     }
 

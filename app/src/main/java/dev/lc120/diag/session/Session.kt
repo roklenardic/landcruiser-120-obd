@@ -1,5 +1,8 @@
 package dev.lc120.diag.session
 
+import dev.lc120.diag.dtc.Dtc
+import dev.lc120.diag.dtc.DtcSource
+
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
@@ -327,6 +330,21 @@ class Session(
             }
             addTerm(TermLine(false, text.ifEmpty { "(empty)" }))
         }
+    }
+
+    /**
+     * Asks the ECU for its trouble codes with every [DtcSource] request, between poll requests (the
+     * connection takes one command at a time). Read-only; null when not connected.
+     */
+    suspend fun readTroubleCodes(): Dtc.Report? {
+        val conn = synchronized(lock) { elm } ?: return null
+        val results = DtcSource.entries.associateWith { src ->
+            check(blockedReason(src.request) == null)
+            val r = runCatching { conn.send(src.request, 3_000) }.getOrNull()
+            (r as? ElmResult.Data)?.messages?.firstNotNullOfOrNull { Dtc.parse(src.request, it.payload) }
+        }
+        log?.info("trouble codes: " + results.entries.joinToString { (k, v) -> "${k.request}=${v ?: "no answer"}" })
+        return Dtc.Report(results, now())
     }
 
     fun clearTerminal() {

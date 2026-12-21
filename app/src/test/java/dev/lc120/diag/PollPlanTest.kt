@@ -45,7 +45,7 @@ class PollPlanTest {
         val p = PollPlans.DASH.withExtra(listOf(Pids.SPEED, Pids.LOAD, Pids.MAF, Pids.RPM, Pids.COOLANT, Pids.BARO))
         assertEquals(PollPlans.DASH.slow, p.slow)
         assertEquals(listOf(Pids.LOAD, Pids.MAF), p.extra)
-        assertEquals(listOf(Pids.RPM, Pids.MAP, Pids.SPEED, Pids.COOLANT, Pids.LOAD, Pids.UNKNOWN_D3, Pids.BARO), p.cycle(0))
+        assertEquals(listOf(Pids.RPM, Pids.MAP, Pids.SPEED, Pids.COOLANT, Pids.LOAD, Pids.UNKNOWN_D3, Pids.BARO, Pids.UNKNOWN_EA), p.cycle(0))
         assertEquals(listOf(Pids.RPM, Pids.MAP, Pids.SPEED, Pids.INTAKE_AIR, Pids.MAF, Pids.UNKNOWN_EE), p.cycle(1))
         assertEquals(PollPlans.DASH.fast, p.fast)
         assertEquals(PollPlans.DASH.rare, p.rare)

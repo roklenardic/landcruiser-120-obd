@@ -17,6 +17,13 @@ android {
         versionName = "0.1"
     }
 
+    // Trouble-code descriptions from the local, git-ignored reference folder (see FINDINGS.md); optional.
+    sourceSets {
+        getByName("main") {
+            assets.srcDir("../reference/assets")
+        }
+    }
+
     buildFeatures {
         compose = true
     }

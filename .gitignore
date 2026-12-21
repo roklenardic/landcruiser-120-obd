@@ -9,3 +9,6 @@ captures/**/btsnoop_hci.log*
 
 # drive captures, logs and screenshots stay local
 captures/
+
+# third-party reference data (e.g. DTC descriptions from ELMScan) stays local
+reference/
