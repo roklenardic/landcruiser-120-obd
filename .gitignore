@@ -12,3 +12,8 @@ captures/
 
 # third-party reference data (e.g. DTC descriptions from ELMScan) stays local
 reference/
+
+# Play upload key and its passwords (see PUBLISHING.md)
+keystore.properties
+*.jks
+*.keystore

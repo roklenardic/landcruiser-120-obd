@@ -14,6 +14,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Needs JDK 17 and the Android SDK (platform 37.2) in `~/Android/Sdk`.
 
+The debug build installs as `si.indigo.automotive.lc120.debug` ("LC120 Diag (debug)"). Android Auto in a real
+car only lists this app when it comes from Google Play: see [PUBLISHING.md](PUBLISHING.md) for the release
+build and the internal-testing track. Privacy policy: [PRIVACY.md](PRIVACY.md).
+
 ## Use in the car
 
 The app is styled in the AdvTracker design system (dark). Three tabs:
@@ -41,8 +45,8 @@ The app is styled in the AdvTracker design system (dark). Three tabs:
   older than 3 s), `boost_bar`, `mark`. Share from **Last drives** (Android share sheet), or:
 
 ```
-adb shell run-as dev.lc120.diag ls files/recordings
-adb shell run-as dev.lc120.diag cat files/recordings/drive-….csv > captures/drive.csv
+adb shell run-as si.indigo.automotive.lc120.debug ls files/recordings
+adb shell run-as si.indigo.automotive.lc120.debug cat files/recordings/drive-….csv > captures/drive.csv
 ```
 
 ## Android Auto (car screen)
@@ -168,8 +172,8 @@ and `21E2`–`21F1` still hold unidentified bytes (raw columns in recordings).
 One file per connection, `session-YYYYMMDD-HHMMSS.log`, in the app's private storage:
 
 ```
-adb shell run-as dev.lc120.diag ls files/logs
-adb shell run-as dev.lc120.diag cat files/logs/session-….log > captures/session.log
+adb shell run-as si.indigo.automotive.lc120.debug ls files/logs
+adb shell run-as si.indigo.automotive.lc120.debug cat files/logs/session-….log > captures/session.log
 ```
 
 ## Layout

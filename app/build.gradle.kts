@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -10,11 +12,42 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.lc120.diag"
+        // The Play package name. The Kotlin code keeps its dev.lc120.diag packages (namespace).
+        applicationId = "si.indigo.automotive.lc120"
         minSdk = 31
         targetSdk = 36
+        // Raise versionCode for every upload to Play.
         versionCode = 1
         versionName = "0.1"
+    }
+
+    // Upload key for Play (Play App Signing re-signs for devices). keystore.properties and the key stay
+    // out of git; see PUBLISHING.md. Without them the release build is simply unsigned.
+    val keyProps = Properties().apply {
+        rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
+    }
+    signingConfigs {
+        if (keyProps.isNotEmpty()) {
+            create("upload") {
+                storeFile = file(keyProps.getProperty("storeFile"))
+                storePassword = keyProps.getProperty("storePassword")
+                keyAlias = keyProps.getProperty("keyAlias")
+                keyPassword = keyProps.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        getByName("debug") {
+            // Installs next to the Play version (different signature) as "LC120 Diag (debug)".
+            applicationIdSuffix = ".debug"
+            resValue("string", "app_name", "LC120 Diag (debug)")
+        }
+        getByName("release") {
+            isMinifyEnabled = false
+            resValue("string", "app_name", "LC120 Diag")
+            signingConfigs.findByName("upload")?.let { signingConfig = it }
+        }
     }
 
     // Trouble-code descriptions from the local, git-ignored reference folder (see FINDINGS.md); optional.
@@ -26,6 +59,7 @@ android {
 
     buildFeatures {
         compose = true
+        resValues = true
     }
 
     compileOptions {
