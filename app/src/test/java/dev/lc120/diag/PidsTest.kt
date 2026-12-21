@@ -29,9 +29,9 @@ class PidsTest {
     @Test fun rpmRev() = assertEquals(1876.0, decode(Pids.RPM, "7E8 04 61 0C 1D 52"), 0.5)           // screen 1876
     @Test fun coolant() = assertEquals(32.0, decode(Pids.COOLANT, "7E8 03 61 05 48"), 0.0)           // screen 32 °C
     @Test fun load() = assertEquals(23.1, decode(Pids.LOAD, "7E8 03 61 04 3B"), 0.05)                // screen 23.1 %
-    @Test fun map() = assertEquals(96.0, decode(Pids.MAP, "7E8 03 61 0B 60"), 0.0)                   // screen 96 kPa
+    @Test fun map() = assertEquals(0.96, decode(Pids.MAP, "7E8 03 61 0B 60"), 1e-9)                  // screen 96 kPa
     @Test fun egr() = assertEquals(63.14, decode(Pids.EGR_TARGET, "7E8 03 61 2C A1"), 0.01)         // screen 63.14 %
-    @Test fun baro() = assertEquals(98.0, decode(Pids.BARO, "7E8 03 61 33 62"), 0.0)                 // screen 98 kPa
+    @Test fun baro() = assertEquals(0.98, decode(Pids.BARO, "7E8 03 61 33 62"), 1e-9)                // screen 98 kPa
     @Test fun voltage() = assertEquals(14.02, decode(Pids.VOLTAGE, "7E8 04 61 42 36 C7"), 0.005)     // screen 14.0 V
     @Test fun runTime() = assertEquals(191.0, decode(Pids.RUN_TIME, "7E8 04 61 1F 00 BF"), 0.0)      // screen 190 s
     @Test fun speed() = assertEquals(0.0, decode(Pids.SPEED, "7E8 03 61 0D 00"), 0.0)                // screen 0 km/h
@@ -48,7 +48,7 @@ class PidsTest {
     }
 
     @Test fun intakeAir() = assertEquals(31.0, decode(Pids.INTAKE_AIR, "7E8 03 61 0F 47"), 0.0)
-    @Test fun railPressure() = assertEquals(91.84, decode(Pids.RAIL, "7E8 04 61 23 23 E0"), 0.01)
+    @Test fun railPressure() = assertEquals(918.4, decode(Pids.RAIL, "7E8 04 61 23 23 E0"), 0.01)
 
     @Test fun wrongPidIsRejected() {
         val r = ElmParser.parse("7E8 03 61 05 48", "2105") as ElmResult.Data

@@ -20,26 +20,26 @@ class DashboardModelTest {
     private fun build(vararg rs: Pair<Int, Reading>) = DashboardModel.build(mapOf(*rs), now)
 
     @Test fun boostIsMapMinusBaroInBar() {
-        val b = build(r(Pids.MAP, 190.0), r(Pids.BARO, 98.0)).boost
+        val b = build(r(Pids.MAP, 1.90), r(Pids.BARO, 0.98)).boost
         assertEquals(0.92, b.value!!, 1e-9)
         assertEquals("0.9", b.text)
         assertEquals((0.92 / 1.5).toFloat(), b.fraction, 1e-4f)
     }
 
     @Test fun negativeBoostShowsZero() {
-        val b = build(r(Pids.MAP, 96.0), r(Pids.BARO, 98.0)).boost
+        val b = build(r(Pids.MAP, 0.96), r(Pids.BARO, 0.98)).boost
         assertEquals(0.0, b.value!!, 0.0)
         assertEquals("0.0", b.text)
     }
 
     @Test fun boostNeedsBaro() {
-        val b = build(r(Pids.MAP, 150.0)).boost
+        val b = build(r(Pids.MAP, 1.50)).boost
         assertNull(b.value)
         assertEquals("—", b.text)
     }
 
     @Test fun boostIgnoresOldBaro() {
-        val b = build(r(Pids.MAP, 150.0), r(Pids.BARO, 98.0, ageMs = 60_000)).boost
+        val b = build(r(Pids.MAP, 1.50), r(Pids.BARO, 0.98, ageMs = 60_000)).boost
         assertFalse(b.stale)
     }
 
@@ -83,9 +83,9 @@ class DashboardModelTest {
         }
     }
 
-    @Test fun railInMpa() {
-        val g = build(r(Pids.RAIL, 91.84)).rail
-        assertEquals("92", g.text)
-        assertEquals("MPa", g.unit)
+    @Test fun railInBar() {
+        val g = build(r(Pids.RAIL, 918.4)).rail
+        assertEquals("918", g.text)
+        assertEquals("bar", g.unit)
     }
 }

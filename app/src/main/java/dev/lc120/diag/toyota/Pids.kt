@@ -23,13 +23,15 @@ class Pid(
 object Pids {
     val LOAD = Pid(0x04, "Calculated load", "%", true, 1) { it[0] / 2.55 }
     val COOLANT = Pid(0x05, "Coolant temp", "°C", true) { it[0] - 40.0 }
-    val MAP = Pid(0x0B, "MAP", "kPa", true) { it[0].toDouble() }
+    /** Manifold absolute pressure: the ECU sends kPa, shown in bar. */
+    val MAP = Pid(0x0B, "MAP", "bar", true, 2) { it[0] / 100.0 }
     val RPM = Pid(0x0C, "Engine speed", "rpm", true) { (it[0] * 256 + it[1]) / 4.0 }
     val SPEED = Pid(0x0D, "Vehicle speed", "km/h", true) { it[0].toDouble() }
     val MAF = Pid(0x10, "Air flow (MAF)", "g/s", true, 2) { (it[0] * 256 + it[1]) / 100.0 }
     val RUN_TIME = Pid(0x1F, "Engine run time", "s", true) { (it[0] * 256 + it[1]).toDouble() }
     val EGR_TARGET = Pid(0x2C, "Target EGR", "%", true, 1) { it[0] / 2.55 }
-    val BARO = Pid(0x33, "Atmospheric pressure", "kPa", true) { it[0].toDouble() }
+    /** The ECU sends kPa, shown in bar. */
+    val BARO = Pid(0x33, "Atmospheric pressure", "bar", true, 2) { it[0] / 100.0 }
     val VOLTAGE = Pid(0x42, "Battery voltage", "V", true, 2) { (it[0] * 256 + it[1]) / 1000.0 }
 
     /** Multi-byte Toyota block; only the first byte (accelerator %) is known. */
@@ -44,8 +46,8 @@ object Pids {
     /** Listed as supported by the ECU (2100 bitmap); not yet checked against a reference reading. */
     val INTAKE_AIR = Pid(0x0F, "Intake air", "°C", false) { it[0] - 40.0 }
 
-    /** Standard PID 23, fuel rail gauge pressure (256A+B) x 10 kPa, shown in MPa. Listed by the ECU; unverified. */
-    val RAIL = Pid(0x23, "Rail pressure", "MPa", false, 1) { (it[0] * 256 + it[1]) / 100.0 }
+    /** Standard PID 23, fuel rail gauge pressure (256A+B) x 10 kPa, shown in bar. Listed by the ECU; unverified. */
+    val RAIL = Pid(0x23, "Rail pressure", "bar", false) { (it[0] * 256 + it[1]) / 10.0 }
 
     /** `21AD` bytes 22–23: fuel injected per stroke (FINDINGS.md); idle ≈ 5–6, full load 40+. */
     val INJ_VOLUME = Pid(0xAD, "Injection volume", "mm³/st", true, 1) { (it[21] * 256 + it[22]) / 51.2 }

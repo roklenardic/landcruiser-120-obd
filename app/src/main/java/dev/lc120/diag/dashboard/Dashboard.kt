@@ -36,7 +36,8 @@ object DashboardModel {
     const val STALE_MS = 3_000L
     private const val NO_VALUE = "—"
 
-    fun boostBar(mapKpa: Double, baroKpa: Double): Double = max(0.0, (mapKpa - baroKpa) / 100.0)
+    /** Boost in bar: manifold minus atmospheric pressure (both in bar), never below 0. */
+    fun boostBar(mapBar: Double, baroBar: Double): Double = max(0.0, mapBar - baroBar)
 
     fun build(readings: Map<Int, Reading>, nowMs: Long): Dashboard {
         fun fresh(pid: Pid): Pair<Double?, Boolean> {
@@ -77,7 +78,7 @@ object DashboardModel {
             battery = gauge(Pids.VOLTAGE, "BATTERY", "V", "%.1f", 11.0, 15.5) {
                 if (it < 12.5 || it > 15.0) Severity.WARN else Severity.NORMAL
             },
-            rail = gauge(Pids.RAIL, "RAIL", "MPa", "%.0f", 0.0, 160.0) { Severity.NORMAL },
+            rail = gauge(Pids.RAIL, "RAIL", "bar", "%.0f", 0.0, 1600.0) { Severity.NORMAL },
             gear = gear,
         )
     }

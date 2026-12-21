@@ -92,6 +92,67 @@ adb forward tcp:5277 tcp:5277
 ~/Android/Sdk/extras/google/auto/desktop-head-unit
 ```
 
+## Recognized values
+
+What the engine ECU (request header `7E0`, replies from `7E8`) is known to report on this truck (2004 Prado
+120, 1KD-FTV, manual). Request `21 xx`, reply `61 xx` followed by data bytes; **byte 1** is the first data
+byte (A), byte 2 is B, and so on. Details and evidence in [FINDINGS.md](FINDINGS.md).
+
+Checked: ✅ against an ELMScan screen reading · ☑ against our own drive recordings (consistent, plausible
+range) · ◻ formula agrees with ELMScan's, not yet checked on a live value.
+
+### Values
+
+| Request | Value | Bytes | Formula | Unit | Checked |
+|---|---|---|---|---|---|
+| `2104` | Calculated load | 1 | A / 2.55 | % | ✅ |
+| `2105` | Coolant temperature | 1 | A − 40 | °C | ✅ |
+| `210B` | Manifold pressure (MAP) | 1 | A / 100 | bar | ✅ |
+| `210C` | Engine speed | 1–2 | (256A + B) / 4 | rpm | ✅ |
+| `210D` | Vehicle speed | 1 | A | km/h | ✅ |
+| `210F` | Intake air temperature | 1 | A − 40 | °C | ◻ |
+| `2110` | Air flow (MAF) | 1–2 | (256A + B) / 100 | g/s | ✅ |
+| `211F` | Engine run time | 1–2 | 256A + B | s | ✅ |
+| `2123` | Fuel rail pressure | 1–2 | (256A + B) / 10 | bar | ☑ 280–1300 bar |
+| `212C` | Target EGR | 1 | A / 2.55 | % | ✅ |
+| `2133` | Atmospheric pressure | 1 | A / 100 | bar | ✅ |
+| `2142` | Battery voltage | 1–2 | (256A + B) / 1000 | V | ✅ |
+| `21DD` | Accelerator position | 1 | A / 2.55 | % | ✅ |
+| `21AD` | Injection volume | 22–23 | (256 × byte22 + byte23) / 51.2 | mm³/stroke | ☑ idle 5–6, load ≤ 43 |
+| `21AD` | Injection feedback, cylinders 1–4 | 18, 19, 20, 21 | byte / 6.4 − 10 | mm³/stroke | ☑ all within ±0.5 |
+| `21AD` | Main injection period | 5–6 | 256A + B | µs | ☑ 460–935 |
+| `21AD` | Main injection timing | 13–14 | (256A + B) / 10 − 90 | °CA | ☑ 1–4 |
+| `21EA` | EGR close learn value | 2–3 | (256A + B) / 13107.2 | V | ◻ |
+
+All pressures are shown in bar (the ECU sends kPa: 1 bar = 100 kPa). Boost on the dashboard is MAP − atmospheric
+pressure. The gear is not reported: it is estimated from speed and
+rpm (see FINDINGS.md).
+
+### Switches and status bits
+
+| Request | Byte, bit (mask) | Meaning | Checked |
+|---|---|---|---|
+| `21E6` | 1, bit 5 (`20`) | A/C signal: compressor on | ☑ cycles 3–4 s every ~25 s with the A/C on |
+| `21E6` | 1, bit 2 (`04`) | Brake pedal (stop-light switch) | ☑ |
+| `21D3` | 1 (whole byte) | Road speed, km/h | ☑ within 1–2 km/h of `210D` |
+| `21D3` | 5, bits 0–1 (`01`, `02`) | Brake pedal (stop-light switches 1 and 2) | ☑ agrees with `21E6` |
+| `21EE` | 1, bit 3 (`08`) | EGR vacuum switching valve | ◻ set on lift-off at speed |
+| `21EE` | 2, bit 2 (`04`) | Foot off the accelerator | ☑ our finding |
+
+Named in ELMScan's list for `21E6` but not yet seen changing here: starter signal (byte 1 bit 7), electrical
+load (bit 3), fuel cut (byte 2 bit 6). There is **no clutch signal** on this ECU.
+
+### Trouble codes
+
+Read-only, never cleared: Toyota `13B0` and `1380`, OBD `03` (stored) and `07` (pending). Each code is two
+bytes in the standard SAE form (e.g. `04 01` = P0401). "No codes" answers `53 00` / `47 00`.
+
+### Known not to fit
+
+`21DF` bytes 3–4 / 10 bar ("target common rail pressure") stay at a constant 511 bar while driving, so it is
+not a live target on this ECU; `21D3` byte 4 bit 7 follows hard acceleration, not cruise control. Blocks `21B6`–`21BA`, `21DE`, `21DF`
+and `21E2`–`21F1` still hold unidentified bytes (raw columns in recordings).
+
 ## Logs
 
 One file per connection, `session-YYYYMMDD-HHMMSS.log`, in the app's private storage:

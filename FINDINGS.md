@@ -114,11 +114,12 @@ Sources: `drive-20261221-163630.csv` (DASH plan with D3/EE watched) and `session
 - **`21EE` byte 2 bit 2 (`04`) = accelerator released** (our own finding; ELMScan has no name for this bit).
 - **`21EA` byte 3 50 → 92** at 16:50:37 is the low byte of the *EGR close learn value* (`21EA` bytes 2–3,
   /13107.2 V) updating once warm, not an "engine warm" flag. `21DF` byte 9 changed with it (no name).
-- **`21AD` = injection data**: byte 23–24 (`getwordbe(21)`) / 51.2 = injection volume mm³/stroke (idle 5–6,
+- **`21AD` = injection data**: bytes 22–23 (0-based offset 21) / 51.2 = injection volume mm³/stroke (idle 5–6,
   up to ~43 under load in the Lab session); bytes 18–21 = injection feedback per cylinder, /6.4 − 10 mm³/st
   (all within ±0.5); main injection period and timing in bytes 5–6 and 13–14.
 
-Not fitting this ECU: ELMScan's `21DF` "target common rail pressure" reads a constant 5.11 MPa here; `21D3`
+Not a live value here: ELMScan's `21DF` "target common rail pressure" decodes to the 5110 kPa its screen
+showed on 12 December, but stays constant while driving (a fixed setting, not a live target); `21D3`
 byte 4 bit 7 is "cruise operation status" in its list but follows hard acceleration on this truck.
 The clutch has no signal on this ECU (no switch bit changed with clutch presses alone).
 

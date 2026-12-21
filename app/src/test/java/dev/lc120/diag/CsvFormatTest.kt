@@ -48,15 +48,15 @@ class CsvFormatTest {
     }
 
     @Test fun boostUsesOldBaro() {
-        val map = Reading(Pids.MAP, 190.0, "BE", now - 200)
-        val baro = Reading(Pids.BARO, 98.0, "62", now - 60_000)
+        val map = Reading(Pids.MAP, 1.90, "BE", now - 200)
+        val baro = Reading(Pids.BARO, 0.98, "62", now - 60_000)
         assertEquals("0.92", cell(listOf(map, baro), "boost_bar"))
-        assertEquals("", cell(listOf(map, baro), "Atmospheric pressure [kPa]"))
+        assertEquals("", cell(listOf(map, baro), "Atmospheric pressure [bar]"))
     }
 
     @Test fun boostBlankWhenMapStale() {
-        val map = Reading(Pids.MAP, 190.0, "BE", now - 4_000)
-        val baro = Reading(Pids.BARO, 98.0, "62", now - 100)
+        val map = Reading(Pids.MAP, 1.90, "BE", now - 4_000)
+        val baro = Reading(Pids.BARO, 0.98, "62", now - 100)
         assertEquals("", cell(listOf(map, baro), "boost_bar"))
     }
 
@@ -77,9 +77,9 @@ class CsvFormatTest {
     }
 
     @Test fun staleLimitPerColumn() {
-        val baro = Reading(Pids.BARO, 98.0, "62", now - 10_000)
+        val baro = Reading(Pids.BARO, 0.98, "62", now - 10_000)
         val row = CsvFormat.row(now, start, cols, mapOf(Pids.BARO.id to baro), null, zone) { if (it == Pids.BARO) 20_000 else 3_000 }
-        assertEquals("98", row.split(",")[header.indexOf("Atmospheric pressure [kPa]")])
+        assertEquals("0.98", row.split(",")[header.indexOf("Atmospheric pressure [bar]")])
     }
 
     @Test fun decodedStatusColumns() {
