@@ -142,6 +142,45 @@ git-ignored); only facts checked against our own data are written here. Request 
   `reference/dtc-elmscan.tsv` (git-ignored: third-party text, not for the public repo). For a published
   feature, use the codes plus our own or openly licensed descriptions.
 
+## Car Scanner check (21 December 2026, drive 16:54–17:02)
+
+Car Scanner ("Toyota JOBD JDM CAN" profile, same Vgate dongle) read standard OBD-II PIDs during a 1.2 km drive
+(speed up to 53 km/h); its recording (`.brc`, in `captures/2026-12-21-carscanner/`, git-ignored) and five
+screenshots were decoded. It confirms the standard formulas the app uses and shows more of them working:
+
+| PID | Value | Formula | Seen |
+|---|---|---|---|
+| `21` | Distance with MIL on | 256A + B km | 0 |
+| `23` | Fuel rail pressure | (256A + B) × 10 kPa | 349–462 bar cruising at 36 km/h, 1470 rpm |
+| `2C` | Commanded EGR | A / 2.55 % | 98–100 % at light cruise (63 % at idle on 12 Dec) |
+| `2D` | EGR error | A / 1.28 − 100 % | 0–37.5 %, moves within seconds |
+| `30` | Warm-ups since codes cleared | A | 53 |
+| `31` | Distance since codes cleared | 256A + B km | 6030 → 6031 during the drive |
+| `49`, `4A` | Accelerator pedal sensors D, E | A / 2.55 % (of 5 V) | 23 % and 39 % at a steady throttle |
+| `1C` | OBD standard | A | 5 = "not OBD compliant" (JDM) |
+
+- Coolant 76–82 °C, intake air 10 °C, MAP 93–97 kPa = atmospheric 96–97 kPa (no boost at that load);
+  `2142` 13.8–14.0 V while the dongle's own reading (`ATRV`) said 13.2 V: the dongle reads ~0.7 V low.
+- Engine oil temperature (`5C`) and injection data show nothing: not supported, as the support bitmaps said.
+- Car Scanner's hybrid/EV battery values (−40 °C cells, 2534 A, "13.87 V min cell") are junk: the truck has
+  no such system; they are not answers to be decoded.
+- Its fuel figures (0.07 l for 1.24 km, ~6.6 l/100 km) come from MAF with a fixed air/fuel ratio, like
+  ELMScan's: not valid for a diesel (see the caveat below).
+- Acceleration timer: 0–20 km/h 3.3 s, 0–30 km/h 11.4 s (with a gear change).
+- It polled speed ~3.4 times a second and the slow values only while their screen was open.
+- The morning recording (07:02) is 90 s of idle: 696–701 rpm, coolant 71–73 °C.
+
+## Fuel consumption from injection volume (21 December 2026)
+
+l/h = `21AD` injection volume (mm³/stroke) × 4 × rpm / 2 × 60 / 10⁶. Against the MAF on the 16:36 drive
+(19 samples with both): air/fuel ratio 74–82 at warm idle (0.55–0.6 l/h), 29 cruising at 55 km/h
+(7.0 l/h = 12.7 l/100 km), 24 at full load (11 l/h): normal diesel values (lean at idle, near the smoke
+limit at full load).
+
+Car Scanner's diesel estimate is `MAF × load × 0.0029` l/h (exact at every sample of its recording). Under
+load it agrees with the injection figure (~13 l/h both); at idle it gives 0.21 l/h, ~2 kW of fuel energy,
+below the friction power of a 3 l diesel at 700 rpm (~3 kW). The injection figure is the one the app uses.
+
 ## Other services
 
 - `0900` -> `49 00 30 00 00 00`; `0904` -> calibration ID `36051000`; `0902` (VIN) -> NO DATA.
@@ -153,7 +192,8 @@ git-ignored); only facts checked against our own data are written here. Request 
 
 ELMScan's "Consumption, l/h" is `MAF × 3600 / 14.7 / 740`, the petrol (stoichiometric) formula:
 34.93 g/s -> 11.5 l/h and 62.01 g/s -> 20.5 l/h, exactly as shown. That is wrong for a diesel,
-which runs lean. A real figure needs injection quantity from the ECU (not found yet).
+which runs lean, and Car Scanner does the same. A real figure needs the injection quantity: found since in
+`21AD` (see "Status bits decoded").
 
 ## Tools
 

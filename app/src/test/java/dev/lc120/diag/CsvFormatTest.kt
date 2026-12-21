@@ -27,9 +27,9 @@ class CsvFormatTest {
     @Test fun headerLockedColumnsFirst() {
         val h = CsvFormat.header(Recording.columns(emptySet()))
         assertTrue(h.startsWith("time,elapsed_s,"))
-        assertTrue(h.endsWith(",boost_bar,ac_compressor,brake,egr_valve,accel_released,mark"))
+        assertTrue(h.endsWith(",boost_bar,ac_compressor,brake,egr_valve,accel_released,fuel_l_h,fuel_l_100km,mark"))
         assertTrue(h.contains("Engine speed [rpm]"))
-        assertEquals(Recording.LOCKED.size + Recording.ALWAYS.size + Recording.WATCH.size + 8, h.split(",").size)
+        assertEquals(Recording.LOCKED.size + Recording.ALWAYS.size + Recording.WATCH.size + 10, h.split(",").size)
         assertTrue(h.contains("Vehicle speed [km/h]"))
         assertTrue(Recording.WATCH.all { h.contains(it.name) })
     }

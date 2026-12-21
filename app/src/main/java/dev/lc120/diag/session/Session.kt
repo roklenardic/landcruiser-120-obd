@@ -11,6 +11,7 @@ import dev.lc120.diag.elm.ElmResult
 import dev.lc120.diag.log.SessionLog
 import dev.lc120.diag.toyota.Pid
 import dev.lc120.diag.toyota.decodeOrNull
+import dev.lc120.diag.toyota.Pids
 import dev.lc120.diag.toyota.mode21Data
 import dev.lc120.diag.elm.ElmTimeoutException
 import dev.lc120.diag.transport.SppTarget
@@ -344,7 +345,13 @@ class Session(
             (r as? ElmResult.Data)?.messages?.firstNotNullOfOrNull { Dtc.parse(src.request, it.payload) }
         }
         log?.info("trouble codes: " + results.entries.joinToString { (k, v) -> "${k.request}=${v ?: "no answer"}" })
-        return Dtc.Report(results, now())
+        val history = Pids.CLEAR_HISTORY.mapNotNull { pid ->
+            val r = runCatching { conn.send(pid.request, 2_000) }.getOrNull() as? ElmResult.Data ?: return@mapNotNull null
+            val data = r.messages.firstOrNull { it.header == "7E8" }?.let { mode21Data(it, pid) } ?: return@mapNotNull null
+            pid.decodeOrNull(data)?.let { pid.id to it }
+        }.toMap()
+        log?.info("since codes cleared: $history")
+        return Dtc.Report(results, now(), history)
     }
 
     fun clearTerminal() {

@@ -72,7 +72,8 @@ class PollPlanTest {
         assertEquals(2.88, p.periodSeconds(Pids.COOLANT)!!, 1e-9)
         assertEquals(6 * 0.12, p.periodSeconds(Pids.RPM)!!, 1e-9)
         assertEquals(6 * 0.12, p.periodSeconds(Pids.SPEED)!!, 1e-9)
-        assertEquals(3 * 6 * 0.12, p.periodSeconds(Pids.UNKNOWN_D3)!!, 1e-9)
+        assertEquals(4 * 6 * 0.12, p.periodSeconds(Pids.UNKNOWN_D3)!!, 1e-9)
+        assertTrue(p.periodSeconds(Pids.INJ_VOLUME)!! * 1000 < dev.lc120.diag.dashboard.DashboardModel.FUEL_STALE_MS)
         assertEquals(20 * 6 * 0.12, p.periodSeconds(Pids.BARO)!!, 1e-9)
         assertTrue(p.periodSeconds(Pids.COOLANT)!! * 1000 < dev.lc120.diag.dashboard.DashboardModel.STALE_MS)
     }

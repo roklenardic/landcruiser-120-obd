@@ -15,8 +15,8 @@ object Recording {
      */
     val WATCH: List<Pid> = listOf(Pids.STATUS_E6, Pids.UNKNOWN_D3, Pids.UNKNOWN_EE)
 
-    /** Always recorded: the gear estimate needs road speed. */
-    val ALWAYS: List<Pid> = listOf(Pids.SPEED)
+    /** Always recorded: the gear estimate needs road speed, consumption the injection volume. */
+    val ALWAYS: List<Pid> = listOf(Pids.SPEED, Pids.INJ_VOLUME)
 
     val OPTIONAL_VALUES: List<Pid> = Pids.LIVE.filter { it !in LOCKED && it !in ALWAYS }
 

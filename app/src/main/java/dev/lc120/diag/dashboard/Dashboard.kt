@@ -23,17 +23,28 @@ data class Gauge(
 data class Dashboard(
     val boost: Gauge,
     val rpm: Gauge,
+    /** Instant consumption: l/100 km while moving, l/h when standing (unit says which). */
+    val fuel: Gauge,
     val coolant: Gauge,
     val intake: Gauge,
     val battery: Gauge,
     val rail: Gauge,
     /** Estimated gear (1-based), null when unknown: standing, clutch in, or no fresh speed and rpm. */
     val gear: Int? = null,
-)
+) {
+    /** Every gauge, dials first. */
+    val all: List<Gauge> get() = listOf(boost, rpm, fuel, coolant, intake, battery, rail)
+}
 
 /** Turns session readings into the six car-screen gauges (scales and limits from the design spec). */
 object DashboardModel {
     const val STALE_MS = 3_000L
+
+    /** The injection volume is polled about every 3 s on the dashboard (PollPlans.DASH). */
+    const val FUEL_STALE_MS = 6_000L
+
+    /** Top of the consumption dial, l/100 km (and l/h when standing). */
+    const val FUEL_MAX = 30.0
     private const val NO_VALUE = "—"
 
     /** Boost in bar: manifold minus atmospheric pressure (both in bar), never below 0. */
@@ -62,9 +73,20 @@ object DashboardModel {
         val (rpmNow, rpmStale) = fresh(Pids.RPM)
         val gear = if (speedStale || rpmStale) null else Gear.estimate(speed, rpmNow)
 
+        val inj = readings[Pids.INJ_VOLUME.id]
+        val injFresh = inj?.value != null && nowMs - inj.timeMs <= FUEL_STALE_MS
+        val lh = if (injFresh && rpmNow != null && !rpmStale) Fuel.litresPerHour(inj!!.value!!, rpmNow) else null
+        val per100 = if (lh != null && speed != null && !speedStale) Fuel.litresPer100Km(lh, speed) else null
+        val fuel = when {
+            per100 != null -> gauge("FUEL", "l/100 km", per100, false, "%.1f", 0.0, FUEL_MAX) { Severity.NORMAL }
+            lh != null -> gauge("FUEL", "l/h", lh, false, "%.1f", 0.0, FUEL_MAX) { Severity.NORMAL }
+            else -> gauge("FUEL", "l/100 km", null, true, "%.1f", 0.0, FUEL_MAX) { Severity.NORMAL }
+        }
+
         return Dashboard(
             boost = gauge("BOOST", "bar", boost, boostStale, "%.1f", 0.0, 1.5) { Severity.NORMAL },
             rpm = gauge(Pids.RPM, "RPM", "rpm", "%.0f", 0.0, 4500.0) { Severity.NORMAL },
+            fuel = fuel,
             coolant = gauge(Pids.COOLANT, "COOLANT", "°C", "%.0f", 40.0, 120.0) {
                 when {
                     it >= 110 -> Severity.ALARM

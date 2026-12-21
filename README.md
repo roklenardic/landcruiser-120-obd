@@ -48,7 +48,8 @@ adb shell run-as dev.lc120.diag cat files/recordings/drive-….csv > captures/dr
 ## Android Auto (car screen)
 
 The app appears in Android Auto as a navigation app (that is what allows it to draw its own gauges).
-Main screen: boost and RPM dials, an estimated gear (from speed / rpm, see FINDINGS.md), coolant / intake air /
+Main screen: boost, RPM and fuel consumption dials (l/100 km while moving, l/h when standing, from the ECU's
+injection volume), an estimated gear in the top strip (from speed / rpm, see FINDINGS.md), coolant / intake air /
 battery / rail bars, in brand orange; a warning turns amber or coral with ⚠. Tap the screen to show the ⋮ button
 (top right); it opens a menu with:
 
@@ -60,7 +61,8 @@ battery / rail bars, in brand orange; a warning turns amber or coral with ⚠. T
   status bits that changed (brake, EGR valve, foot off the accelerator, unknown bits by number), and rpm, load and
   battery voltage. The history (10 min) builds up whenever the car dashboard is open.
 - **Trouble codes**: reads the engine ECU's codes (Toyota `13B0`, `1380`, OBD `03` stored and `07` pending) and
-  lists them with descriptions; *Read again* repeats it. Read-only: codes are never cleared.
+  lists them with descriptions, plus the distance, warm-ups and engine time since the codes were last cleared
+  (how long ago someone cleared them); *Read again* repeats it. Read-only: codes are never cleared.
 - **Details**: list of all live values with raw bytes.
 
 It never starts navigation, so Google Maps guidance keeps running when you switch apps.
@@ -69,8 +71,8 @@ It never starts navigation, so Google Maps guidance keeps running when you switc
 `reference/assets/dtc-descriptions.tsv` when that local, git-ignored file exists at build time; without it the app
 shows each code with its family (engine/chassis/body, generic or Toyota-specific).
 
-**Recordings** also get decoded columns after `boost_bar`: `ac_compressor`, `brake`, `egr_valve` and
-`accel_released` (1 = on). *Injection volume* (mm³/stroke) can be ticked as an extra value.
+**Recordings** also get decoded columns after `boost_bar`: `ac_compressor`, `brake`, `egr_valve`, `fuel_l_h`, `fuel_l_100km` and
+`accel_released` (1 = on). Injection volume is always recorded.
 
 **Background photo:** the phone's **Car** tab picks a photo (Android photo picker, no storage permission) that
 is drawn centre-cropped and dimmed behind both car screens. The app keeps its own shrunk copy. After the first
@@ -98,7 +100,7 @@ What the engine ECU (request header `7E0`, replies from `7E8`) is known to repor
 120, 1KD-FTV, manual). Request `21 xx`, reply `61 xx` followed by data bytes; **byte 1** is the first data
 byte (A), byte 2 is B, and so on. Details and evidence in [FINDINGS.md](FINDINGS.md).
 
-Checked: ✅ against an ELMScan screen reading · ☑ against our own drive recordings (consistent, plausible
+Checked: ✅ against another scanner's reading (ELMScan, Car Scanner) · ☑ against our own drive recordings (consistent, plausible
 range) · ◻ formula agrees with ELMScan's, not yet checked on a live value.
 
 ### Values
@@ -110,20 +112,28 @@ range) · ◻ formula agrees with ELMScan's, not yet checked on a live value.
 | `210B` | Manifold pressure (MAP) | 1 | A / 100 | bar | ✅ |
 | `210C` | Engine speed | 1–2 | (256A + B) / 4 | rpm | ✅ |
 | `210D` | Vehicle speed | 1 | A | km/h | ✅ |
-| `210F` | Intake air temperature | 1 | A − 40 | °C | ◻ |
+| `210F` | Intake air temperature | 1 | A − 40 | °C | ✅ |
 | `2110` | Air flow (MAF) | 1–2 | (256A + B) / 100 | g/s | ✅ |
 | `211F` | Engine run time | 1–2 | 256A + B | s | ✅ |
-| `2123` | Fuel rail pressure | 1–2 | (256A + B) / 10 | bar | ☑ 280–1300 bar |
+| `2123` | Fuel rail pressure | 1–2 | (256A + B) / 10 | bar | ✅ |
 | `212C` | Target EGR | 1 | A / 2.55 | % | ✅ |
 | `2133` | Atmospheric pressure | 1 | A / 100 | bar | ✅ |
 | `2142` | Battery voltage | 1–2 | (256A + B) / 1000 | V | ✅ |
+| `212D` | EGR error | 1 | A / 1.28 − 100 | % | ✅ |
+| `2121` | Distance with check-engine light on | 1–2 | 256A + B | km | ✅ |
+| `2130` | Warm-ups since codes cleared | 1 | A | | ✅ |
+| `2131` | Distance since codes cleared | 1–2 | 256A + B | km | ✅ |
+| `2149` | Accelerator pedal sensor 1 | 1 | A / 2.55 | % of 5 V | ✅ |
+| `214A` | Accelerator pedal sensor 2 | 1 | A / 2.55 | % of 5 V | ✅ |
 | `21DD` | Accelerator position | 1 | A / 2.55 | % | ✅ |
-| `21AD` | Injection volume | 22–23 | (256 × byte22 + byte23) / 51.2 | mm³/stroke | ☑ idle 5–6, load ≤ 43 |
+| `21AD` | Injection volume | 22–23 | (256 × byte22 + byte23) / 51.2 | mm³/stroke | ☑ idle 5–6, load ≤ 50 |
 | `21AD` | Injection feedback, cylinders 1–4 | 18, 19, 20, 21 | byte / 6.4 − 10 | mm³/stroke | ☑ all within ±0.5 |
 | `21AD` | Main injection period | 5–6 | 256A + B | µs | ☑ 460–935 |
 | `21AD` | Main injection timing | 13–14 | (256A + B) / 10 − 90 | °CA | ☑ 1–4 |
 | `21EA` | EGR close learn value | 2–3 | (256A + B) / 13107.2 | V | ◻ |
 
+Fuel consumption: l/h = injection volume × 4 cylinders × rpm / 2 × 60 / 10⁶; l/100 km = l/h / speed × 100
+(above 5 km/h). Checked against the air flow: air/fuel ratio ≈ 80 at idle, 29 cruising, 24 at full load.
 All pressures are shown in bar (the ECU sends kPa: 1 bar = 100 kPa). Boost on the dashboard is MAP − atmospheric
 pressure. The gear is not reported: it is estimated from speed and
 rpm (see FINDINGS.md).

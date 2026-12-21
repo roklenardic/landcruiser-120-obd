@@ -52,16 +52,30 @@ object Pids {
     /** `21AD` bytes 22–23: fuel injected per stroke (FINDINGS.md); idle ≈ 5–6, full load 40+. */
     val INJ_VOLUME = Pid(0xAD, "Injection volume", "mm³/st", true, 1) { (it[21] * 256 + it[22]) / 51.2 }
 
+    /** Standard EGR error: actual against commanded, −100..+99 % (checked with Car Scanner). */
+    val EGR_ERROR = Pid(0x2D, "EGR error", "%", true, 1) { it[0] / 1.28 - 100 }
+
+    /** Accelerator pedal position sensors 1 and 2 (standard PIDs 49, 4A), % of 5 V. */
+    val PEDAL_1 = Pid(0x49, "Accel pedal sensor 1", "%", true, 1) { it[0] / 2.55 }
+    val PEDAL_2 = Pid(0x4A, "Accel pedal sensor 2", "%", true, 1) { it[0] / 2.55 }
+
+    /** Read with the trouble codes: how long ago the codes were last cleared. */
+    val MIL_DISTANCE = Pid(0x21, "Distance with MIL on", "km", true) { (it[0] * 256 + it[1]).toDouble() }
+    val WARMUPS_SINCE_CLEAR = Pid(0x30, "Warm-ups since codes cleared", "", true) { it[0].toDouble() }
+    val DISTANCE_SINCE_CLEAR = Pid(0x31, "Distance since codes cleared", "km", true) { (it[0] * 256 + it[1]).toDouble() }
+    val TIME_SINCE_CLEAR = Pid(0x4E, "Time since codes cleared", "min", false) { (it[0] * 256 + it[1]).toDouble() }
+    val CLEAR_HISTORY = listOf(DISTANCE_SINCE_CLEAR, WARMUPS_SINCE_CLEAR, TIME_SINCE_CLEAR, MIL_DISTANCE)
+
     /** Listed as supported by the ECU but never read by ELMScan: candidates for oil temperature. */
     val HUNT = listOf(0xB6, 0xB7, 0xB8, 0xB9, 0xBA, 0xC2, 0xDE, 0xE2, 0xE3, 0xE4, 0xF1)
         .map { Pid(it, "21%02X (unknown)".format(it), "", false) }
 
-    val LIVE = listOf(RPM, SPEED, COOLANT, INTAKE_AIR, RAIL, LOAD, MAP, MAF, INJ_VOLUME, EGR_TARGET, ACCEL_BLOCK, VOLTAGE, BARO, RUN_TIME)
+    val LIVE = listOf(RPM, SPEED, COOLANT, INTAKE_AIR, RAIL, LOAD, MAP, MAF, INJ_VOLUME, EGR_TARGET, EGR_ERROR, ACCEL_BLOCK, PEDAL_1, PEDAL_2, VOLTAGE, BARO, RUN_TIME)
 
     /** For decoding: the unknown blocks plus RPM and coolant for context, then the oil-temperature hunt. */
     val RAW = listOf(UNKNOWN_D3, ACCEL_BLOCK, UNKNOWN_DF, STATUS_E6, UNKNOWN_EA, UNKNOWN_EE, RPM, COOLANT) + HUNT
 
-    val ALL = (LIVE + RAW).distinctBy { it.id }
+    val ALL = (LIVE + RAW + CLEAR_HISTORY).distinctBy { it.id }
 }
 
 /** Data bytes of a mode 21 reply for [pid], or null if [msg] is not that reply. */

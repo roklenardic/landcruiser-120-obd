@@ -36,7 +36,15 @@ object Dtc {
     }
 
     /** One read: per request the codes, or null when the ECU did not answer it. */
-    data class Report(val results: Map<DtcSource, List<String>?>, val timeMs: Long) {
+    /**
+     * [results] per request (null = no answer); [sinceCleared] holds the standard "since codes cleared"
+     * values that answered (Pids.CLEAR_HISTORY), by PID id.
+     */
+    data class Report(
+        val results: Map<DtcSource, List<String>?>,
+        val timeMs: Long,
+        val sinceCleared: Map<Int, Double> = emptyMap(),
+    ) {
         val codes: List<TroubleCode> get() = merge(results.mapNotNull { (k, v) -> v?.let { k to it } }.toMap())
         val answered: Boolean get() = results.values.any { it != null }
     }

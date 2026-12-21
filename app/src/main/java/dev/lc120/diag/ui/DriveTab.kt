@@ -74,7 +74,7 @@ fun DriveTab(app: DiagApp, adapter: BluetoothAdapter?, hasPermission: Boolean, r
                     )
                 }
                 LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf(d.boost, d.rpm, d.coolant, d.intake, d.battery, d.rail), key = { it.label }) { g ->
+                    items(d.all, key = { it.label }) { g ->
                         GaugeTile(g, app, now)
                     }
                 }

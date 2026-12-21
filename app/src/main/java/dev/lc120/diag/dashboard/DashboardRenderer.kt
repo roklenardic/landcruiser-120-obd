@@ -55,6 +55,7 @@ class DashboardRenderer(
 
         dial(canvas, l.boost, dash.boost, shown)
         dial(canvas, l.rpm, dash.rpm, shown)
+        dial(canvas, l.fuel, dash.fuel, shown)
         gear(canvas, l.gear, dash.gear)
         val bars = listOf(dash.coolant, dash.battery, dash.intake, dash.rail)
         barsPanel(canvas, l.bars)
@@ -118,26 +119,24 @@ class DashboardRenderer(
         canvas.drawText(prefix + caption, d.cx, d.cy + d.radius * 0.42f, text)
     }
 
-    /** "GEAR" caption over a rounded tile with the gear number, or "—" when unknown. */
+    /** A rounded tile in the top strip: "GEAR" on the left, the gear number (or "—") on the right. */
     private fun gear(canvas: Canvas, b: Box, gear: Int?) {
-        val cap = b.height * 0.2f
-        label.color = Tokens.SUBTLE
-        label.textSize = cap * 0.8f
-        label.textAlign = Paint.Align.CENTER
-        val cx = (b.left + b.right) / 2
-        canvas.drawText("GEAR", cx, b.top + cap * 0.8f, label)
-
-        val tileTop = b.top + cap * 1.3f
-        rect.set(b.left, tileTop, b.right, b.bottom)
+        rect.set(b.left, b.top, b.right, b.bottom)
         fill.color = Tokens.RAISED
-        val corner = b.width * 0.16f
+        val corner = b.height * 0.25f
         canvas.drawRoundRect(rect, corner, corner, fill)
 
+        val pad = b.height * 0.3f
+        label.color = Tokens.SUBTLE
+        label.textSize = b.height * 0.32f
+        label.textAlign = Paint.Align.LEFT
+        canvas.drawText("GEAR", b.left + pad, rect.centerY() - (label.descent() + label.ascent()) / 2, label)
+
         number.color = if (gear == null) Tokens.SUBTLE else Tokens.TEXT
-        number.textSize = minOf(rect.height() * 0.7f, rect.width() * 0.9f)
-        number.textAlign = Paint.Align.CENTER
+        number.textSize = b.height * 0.8f
+        number.textAlign = Paint.Align.RIGHT
         val text = gear?.toString() ?: "—"
-        canvas.drawText(text, cx, rect.centerY() - (number.descent() + number.ascent()) / 2, number)
+        canvas.drawText(text, b.right - pad, rect.centerY() - (number.descent() + number.ascent()) / 2, number)
     }
 
     private fun bar(canvas: Canvas, b: Box, g: Gauge, shown: Map<String, Double>) {

@@ -1,6 +1,7 @@
 package dev.lc120.diag.record
 
 import dev.lc120.diag.dashboard.DashboardModel
+import dev.lc120.diag.dashboard.Fuel
 import dev.lc120.diag.session.Reading
 import dev.lc120.diag.toyota.Pid
 import dev.lc120.diag.toyota.Pids
@@ -32,7 +33,20 @@ object CsvFormat {
         "brake" to { r, now -> status(r, now, Pids.STATUS_E6) { StatusBits.brake(it)?.bit() } },
         "egr_valve" to { r, now -> status(r, now, Pids.UNKNOWN_EE) { StatusBits.egrValve(it)?.bit() } },
         "accel_released" to { r, now -> status(r, now, Pids.UNKNOWN_EE) { StatusBits.accelReleased(it)?.bit() } },
+        "fuel_l_h" to { r, now -> fuel(r, now)?.let { "%.2f".format(Locale.US, it) } ?: "" },
+        "fuel_l_100km" to { r, now ->
+            val lh = fuel(r, now)
+            val speed = r[Pids.SPEED.id]?.takeIf { fresh(it, now) }?.value
+            if (lh == null || speed == null) "" else Fuel.litresPer100Km(lh, speed)?.let { "%.1f".format(Locale.US, it) } ?: ""
+        },
     )
+
+    /** Litres per hour from a fresh rpm and an injection volume of at most [DashboardModel.FUEL_STALE_MS]. */
+    private fun fuel(r: Map<Int, Reading>, nowMs: Long): Double? {
+        val inj = r[Pids.INJ_VOLUME.id]?.takeIf { fresh(it, nowMs, DashboardModel.FUEL_STALE_MS) }?.value ?: return null
+        val rpm = r[Pids.RPM.id]?.takeIf { fresh(it, nowMs) }?.value ?: return null
+        return Fuel.litresPerHour(inj, rpm)
+    }
 
     private fun Boolean.bit() = if (this) "1" else "0"
 

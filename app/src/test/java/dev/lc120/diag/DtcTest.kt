@@ -8,6 +8,7 @@ import dev.lc120.diag.session.Session
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import dev.lc120.diag.toyota.Pids
 import org.junit.Test
 
 class DtcTest {
@@ -68,5 +69,17 @@ class DtcTest {
         DtcSource.entries.forEach { assertNull(Session.blockedReason(it.request)) }
         assertTrue(Session.blockedReason("04") != null)
         assertTrue(Session.blockedReason("14") != null)
+    }
+
+    @Test fun sinceClearedLine() {
+        val r = Dtc.Report(
+            mapOf(DtcSource.TOYOTA_B0 to emptyList()), 0,
+            mapOf(Pids.DISTANCE_SINCE_CLEAR.id to 6031.0, Pids.WARMUPS_SINCE_CLEAR.id to 53.0, Pids.MIL_DISTANCE.id to 0.0),
+        )
+        assertEquals(
+            "Since codes were last cleared" to "6031 km · 53 warm-ups · 0 km with the check-engine light on",
+            CodeText.sinceCleared(r),
+        )
+        assertNull(CodeText.sinceCleared(Dtc.Report(mapOf(DtcSource.TOYOTA_B0 to emptyList()), 0)))
     }
 }

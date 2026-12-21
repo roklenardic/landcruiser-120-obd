@@ -73,15 +73,15 @@ object PollPlans {
     private val STATUS = listOf(Pids.STATUS_E6, Pids.UNKNOWN_D3, Pids.UNKNOWN_EE)
 
     /**
-     * Car dashboard: the dials and road speed every cycle, the bars in turn, the status blocks in turn
-     * (A/C history), barometric pressure now and then.
+     * Car dashboard: rpm, MAP and road speed every cycle, the bars in turn, the status blocks and the
+     * injection volume (consumption dial) in turn, barometric pressure now and then.
      */
     val DASH = PollPlan(
         fast = DASH_FAST,
         slow = listOf(Pids.COOLANT, Pids.INTAKE_AIR, Pids.VOLTAGE, Pids.RAIL),
         rare = listOf(Pids.BARO),
         rareEvery = 20,
-        watch = STATUS,
+        watch = STATUS + Pids.INJ_VOLUME,
     )
 
     /** Car A/C screen: rpm and load every cycle (idle-up and compressor load), battery in turn, the status blocks in turn. */

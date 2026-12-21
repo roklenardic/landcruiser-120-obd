@@ -56,7 +56,7 @@ class DiagApp : Application() {
             while (isActive) {
                 val now = System.currentTimeMillis()
                 val d = DashboardModel.build(session.readings.value, now)
-                for (g in listOf(d.boost, d.rpm, d.coolant, d.intake, d.battery, d.rail)) {
+                for (g in d.all) {
                     trends.add(g.label, if (g.stale) null else g.value, now)
                 }
                 ac.sample(session.readings.value, now)

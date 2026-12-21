@@ -88,4 +88,23 @@ class DashboardModelTest {
         assertEquals("918", g.text)
         assertEquals("bar", g.unit)
     }
+
+    @Test fun fuelPer100WhileMoving() {
+        val f = build(r(Pids.RPM, 1938.0), r(Pids.SPEED, 55.0), r(Pids.INJ_VOLUME, 30.1, ageMs = 4_000)).fuel
+        assertEquals("12.7", f.text)
+        assertEquals("l/100 km", f.unit)
+        assertFalse(f.stale)
+    }
+
+    @Test fun fuelPerHourWhenStanding() {
+        val f = build(r(Pids.RPM, 800.0), r(Pids.SPEED, 0.0), r(Pids.INJ_VOLUME, 6.0)).fuel
+        assertEquals("0.6", f.text)
+        assertEquals("l/h", f.unit)
+    }
+
+    @Test fun fuelNeedsFreshInjection() {
+        val f = build(r(Pids.RPM, 800.0), r(Pids.SPEED, 0.0), r(Pids.INJ_VOLUME, 6.0, ageMs = 7_000)).fuel
+        assertNull(f.value)
+        assertTrue(f.stale)
+    }
 }

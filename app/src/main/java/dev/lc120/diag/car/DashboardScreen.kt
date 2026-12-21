@@ -74,7 +74,7 @@ class DashboardScreen(
 
     private fun drawFrame(canvas: Canvas, area: Box, dtMs: Double) {
         val dash = DashboardModel.build(session.readings.value, System.currentTimeMillis())
-        for (g in listOf(dash.boost, dash.rpm, dash.coolant, dash.intake, dash.battery, dash.rail)) {
+        for (g in dash.all) {
             val target = if (g.value == null) 0.0 else g.fraction.toDouble()
             shown[g.label] = smoother.step(shown[g.label] ?: target, target, dtMs)
         }
