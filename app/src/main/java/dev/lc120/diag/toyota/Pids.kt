@@ -1,0 +1,71 @@
+package dev.lc120.diag.toyota
+
+import dev.lc120.diag.elm.CanMessage
+
+/**
+ * Toyota mode 21 values for the 2004 Prado 120 (1KD-FTV) engine ECU, from the 12 December 2026
+ * capture (see FINDINGS.md). Request `21 xx`, reply payload `61 xx <data>`.
+ * On this truck the PID numbers and formulas equal standard OBD-II mode 01.
+ */
+class Pid(
+    val id: Int,
+    val name: String,
+    val unit: String,
+    /** True when the decoded value matched an ELMScan screenshot. */
+    val verified: Boolean,
+    val decimals: Int = 0,
+    /** Takes the data bytes after `61 xx`; null for values we cannot decode yet. */
+    val decode: ((IntArray) -> Double)? = null,
+) {
+    val request: String get() = "21%02X".format(id)
+}
+
+object Pids {
+    val LOAD = Pid(0x04, "Calculated load", "%", true, 1) { it[0] / 2.55 }
+    val COOLANT = Pid(0x05, "Coolant temp", "°C", true) { it[0] - 40.0 }
+    val MAP = Pid(0x0B, "MAP", "kPa", true) { it[0].toDouble() }
+    val RPM = Pid(0x0C, "Engine speed", "rpm", true) { (it[0] * 256 + it[1]) / 4.0 }
+    val SPEED = Pid(0x0D, "Vehicle speed", "km/h", true) { it[0].toDouble() }
+    val MAF = Pid(0x10, "Air flow (MAF)", "g/s", true, 2) { (it[0] * 256 + it[1]) / 100.0 }
+    val RUN_TIME = Pid(0x1F, "Engine run time", "s", true) { (it[0] * 256 + it[1]).toDouble() }
+    val EGR_TARGET = Pid(0x2C, "Target EGR", "%", true, 1) { it[0] / 2.55 }
+    val BARO = Pid(0x33, "Atmospheric pressure", "kPa", true) { it[0].toDouble() }
+    val VOLTAGE = Pid(0x42, "Battery voltage", "V", true, 2) { (it[0] * 256 + it[1]) / 1000.0 }
+
+    /** Multi-byte Toyota block; only the first byte (accelerator %) is known. */
+    val ACCEL_BLOCK = Pid(0xDD, "Accel position (DD)", "%", true, 1) { it[0] / 2.55 }
+
+    val UNKNOWN_D3 = Pid(0xD3, "D3 status bits (clutch / A/C / el. load?)", "", false)
+    val UNKNOWN_DF = Pid(0xDF, "DF block (rail pressure?)", "", false)
+    val UNKNOWN_E6 = Pid(0xE6, "E6 block", "", false)
+    val UNKNOWN_EA = Pid(0xEA, "EA block (EGR learn?)", "", false)
+    val UNKNOWN_EE = Pid(0xEE, "EE status bits (clutch?)", "", false)
+
+    /** Listed as supported by the ECU (2100 bitmap); not yet checked against a reference reading. */
+    val INTAKE_AIR = Pid(0x0F, "Intake air", "°C", false) { it[0] - 40.0 }
+
+    /** Standard PID 23, fuel rail gauge pressure (256A+B) x 10 kPa, shown in MPa. Listed by the ECU; unverified. */
+    val RAIL = Pid(0x23, "Rail pressure", "MPa", false, 1) { (it[0] * 256 + it[1]) / 100.0 }
+
+    /** Listed as supported by the ECU but never read by ELMScan: candidates for oil temperature. */
+    val HUNT = listOf(0xAD, 0xB6, 0xB7, 0xB8, 0xB9, 0xBA, 0xC2, 0xDE, 0xE2, 0xE3, 0xE4, 0xF1)
+        .map { Pid(it, "21%02X (unknown)".format(it), "", false) }
+
+    val LIVE = listOf(RPM, SPEED, COOLANT, INTAKE_AIR, RAIL, LOAD, MAP, MAF, EGR_TARGET, ACCEL_BLOCK, VOLTAGE, BARO, RUN_TIME)
+
+    /** For decoding: the unknown blocks plus RPM and coolant for context, then the oil-temperature hunt. */
+    val RAW = listOf(UNKNOWN_D3, ACCEL_BLOCK, UNKNOWN_DF, UNKNOWN_E6, UNKNOWN_EA, UNKNOWN_EE, RPM, COOLANT) + HUNT
+
+    val ALL = (LIVE + RAW).distinctBy { it.id }
+}
+
+/** Data bytes of a mode 21 reply for [pid], or null if [msg] is not that reply. */
+fun mode21Data(msg: CanMessage, pid: Pid): IntArray? {
+    val p = msg.payload
+    if (p.size < 2 || p[0] != 0x61 || p[1] != pid.id) return null
+    return p.copyOfRange(2, p.size)
+}
+
+fun Pid.decodeOrNull(data: IntArray): Double? = decode?.let { f -> runCatching { f(data) }.getOrNull() }
+
+fun Pid.format(value: Double): String = "%.${decimals}f".format(value)

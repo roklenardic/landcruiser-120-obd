@@ -1,0 +1,96 @@
+# LC120 Diag
+
+Android test and debug tool for a 2004 Land Cruiser Prado 120 (1KD-FTV) with a Vgate iCar Pro
+ELM327 dongle. Phase 1: connect, read live engine values, raw terminal, log everything.
+Protocol details and the PID table are in `FINDINGS.md`.
+
+## Build and install
+
+```
+export ANDROID_HOME=~/Android/Sdk
+./gradlew testDebugUnitTest assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Needs JDK 17 and the Android SDK (platform 37.2) in `~/Android/Sdk`.
+
+## Use in the car
+
+The app is styled in the AdvTracker design system (dark). Three tabs:
+
+1. **Drive**: pair the Vgate in Android's Bluetooth settings once, then tap it here. The app runs the verified
+   CAN init, checks the engine ECU answers and starts reading. Six tiles (boost, RPM, coolant, intake air,
+   battery, rail) with a one-minute trend line; a tile turns amber/coral with ⚠ on a warning.
+   **Mark** puts a numbered mark into the recording and the log.
+2. **Record**: see *Recording a drive* below.
+3. **Lab**: **Live** shows every verified value, **Raw (decode)** polls the unknown Toyota blocks, with a free-text
+   note for the log. **Terminal** sends any read command; services that change the ECU (clear codes, active
+   tests, resets, writes) are blocked.
+
+## Recording a drive
+
+- Tick the values on the **Record** tab (the six dashboard values plus MAP and barometric pressure are always
+  recorded; unknown Toyota blocks can be ticked as raw bytes for the oil-temperature hunt). The tab shows
+  about how often each value updates.
+- Start with **Start recording** (phone) or **Rec** (car screen), or switch on *Record every drive automatically*
+  (starts once per Android Auto session).
+- It ends on **Stop**, on **Disconnect**, when Android Auto ends (if the recording saw a car session), after
+  10 minutes without the dongle, or on a storage error. A short dongle dropout does not end it: the app
+  reconnects every 5 s and the gap shows as empty cells.
+- One CSV per drive, two rows per second: `time`, `elapsed_s`, one column per value (`Name [unit]`, empty when
+  older than 3 s), `boost_bar`, `mark`. Share from **Last drives** (Android share sheet), or:
+
+```
+adb shell run-as dev.lc120.diag ls files/recordings
+adb shell run-as dev.lc120.diag cat files/recordings/drive-….csv > captures/drive.csv
+```
+
+## Android Auto (car screen)
+
+The app appears in Android Auto as a navigation app (that is what allows it to draw its own gauges).
+Main screen: boost and RPM dials, an estimated gear (from speed / rpm, see FINDINGS.md), coolant / intake air /
+battery / rail bars, in brand orange; a warning turns amber or coral with ⚠. Tap the screen to show the ⋮ button
+(top right); it opens a menu with:
+
+- **Connect / Disconnect**: connects to the dongle last used on the phone (connect once from the phone first).
+  A link started from the car ends when Android Auto ends (ignition off, cable out).
+- **Start / Stop recording**: start or stop recording the drive (an orange REC timer shows next to the status).
+- **Mark**: a numbered mark in the recording and the session log.
+- **A/C**: the last 5 minutes as moving graphs: an on/off lane for every status bit (`21D3`, `21EE`) that changed,
+  and rpm, load and battery voltage. The compressor bit is not identified yet; switch the A/C on and off and see
+  which lane follows. The history (10 min) builds up whenever the car dashboard is open.
+- **Details**: list of all live values with raw bytes.
+
+It never starts navigation, so Google Maps guidance keeps running when you switch apps.
+
+One-time phone setup: Android Auto settings → tap *Version* 10× → ⋮ → *Developer settings* →
+*Unknown sources* on (needed for a sideloaded app).
+
+### Test at the desk with the Desktop Head Unit (DHU)
+
+1. On the phone: Android Auto developer settings → ⋮ → *Start head unit server*.
+2. On the computer (phone on USB):
+
+```
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb forward tcp:5277 tcp:5277
+~/Android/Sdk/extras/google/auto/desktop-head-unit
+```
+
+## Logs
+
+One file per connection, `session-YYYYMMDD-HHMMSS.log`, in the app's private storage:
+
+```
+adb shell run-as dev.lc120.diag ls files/logs
+adb shell run-as dev.lc120.diag cat files/logs/session-….log > captures/session.log
+```
+
+## Layout
+
+- `transport/`: Bluetooth link (classic SPP; BLE can be added later)
+- `elm/`: ELM327 commands and reply parsing (ISO-TP multi-frame)
+- `toyota/`: PID table and formulas
+- `session/`: connect, init, polling, terminal
+- `ui/`: Compose screens
+- `tools/btsnoop_elm.py`: extracts ELM traffic from an Android Bluetooth snoop log

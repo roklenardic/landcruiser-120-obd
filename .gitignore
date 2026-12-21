@@ -1,0 +1,11 @@
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+# raw snoop logs contain unrelated personal Bluetooth traffic
+captures/**/btsnoop_hci.log*
+.superpowers/
+
+# drive captures, logs and screenshots stay local
+captures/
