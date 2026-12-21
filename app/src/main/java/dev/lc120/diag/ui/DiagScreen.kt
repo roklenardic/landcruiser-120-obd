@@ -40,7 +40,7 @@ import dev.lc120.diag.record.RecState
 import dev.lc120.diag.session.LinkState
 import kotlinx.coroutines.delay
 
-/** The phone app (direction B): top bar with status and REC chip, Drive · Record · Lab. */
+/** The phone app (direction B): top bar with status and REC chip, Drive · Record · Lab · Car. */
 @Composable
 fun DiagScreen(
     app: DiagApp,
@@ -56,7 +56,8 @@ fun DiagScreen(
             when (tab) {
                 0 -> DriveTab(app, adapter, hasPermission, requestPermission)
                 1 -> RecordTab(app)
-                else -> LabTab(app)
+                2 -> LabTab(app)
+                else -> CarTab(app)
             }
         }
         BottomNav(tab) { tab = it }
@@ -110,7 +111,7 @@ fun RecChip(time: String) {
 private fun BottomNav(selected: Int, onSelect: (Int) -> Unit) {
     HorizontalDivider(color = C.hairline)
     Row(Modifier.fillMaxWidth().height(56.dp).background(C.raised), horizontalArrangement = Arrangement.SpaceEvenly) {
-        listOf("Drive", "Record", "Lab").forEachIndexed { i, label ->
+        listOf("Drive", "Record", "Lab", "Car").forEachIndexed { i, label ->
             Box(
                 Modifier.weight(1f).fillMaxSize().clickable { onSelect(i) },
                 contentAlignment = Alignment.Center,

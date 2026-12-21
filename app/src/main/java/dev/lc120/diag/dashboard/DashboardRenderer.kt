@@ -4,6 +4,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import dev.lc120.diag.background.BackgroundPainter
 import dev.lc120.diag.car.CarPalette
 import dev.lc120.diag.car.CarText
 import dev.lc120.diag.theme.Tokens
@@ -39,7 +40,7 @@ class DashboardRenderer(
         statusColor: Int,
         rec: String? = null,
     ) {
-        canvas.drawColor(Tokens.SURFACE)
+        // The frame is already cleared to the background (CarSurface).
         val l = DashboardLayout.compute(area)
 
         text.color = statusColor
@@ -56,7 +57,23 @@ class DashboardRenderer(
         dial(canvas, l.rpm, dash.rpm, shown)
         gear(canvas, l.gear, dash.gear)
         val bars = listOf(dash.coolant, dash.battery, dash.intake, dash.rail)
+        barsPanel(canvas, l.bars)
         bars.forEachIndexed { i, g -> bar(canvas, l.bars[i], g, shown) }
+    }
+
+    /**
+     * A see-through dark panel behind the bars, so a background photo does not fight their small labels.
+     * Invisible without a photo: it is the surface colour on the surface colour.
+     */
+    private fun barsPanel(canvas: Canvas, bars: List<Box>) {
+        val left = bars.minOf { it.left }
+        val top = bars.minOf { it.top }
+        val right = bars.maxOf { it.right }
+        val bottom = bars.maxOf { it.bottom }
+        val pad = (bottom - top) * 0.06f
+        rect.set(left - pad * 2, top - pad, right + pad * 2, bottom + pad)
+        fill.color = BackgroundPainter.withAlpha(Tokens.SURFACE, 0.55f)
+        canvas.drawRoundRect(rect, pad * 2, pad * 2, fill)
     }
 
     /** Orange dot and elapsed time on the dark orange wash, like the AdvTracker REC chip. */

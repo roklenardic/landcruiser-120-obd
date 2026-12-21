@@ -7,6 +7,8 @@ import androidx.car.app.AppManager
 import androidx.car.app.CarContext
 import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
+import dev.lc120.diag.DiagApp
+import dev.lc120.diag.background.BackgroundPainter
 import dev.lc120.diag.dashboard.Box
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,7 +21,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The navigation surface of one car session, shared by the screens that draw on it (dashboard, A/C).
- * The screen in front sets [painter] when it starts; the surface calls it about 30 times a second.
+ * The screen in front sets [painter] when it starts; the surface calls it about 30 times a second,
+ * after clearing the frame to the background (the dark colour, or the user's photo, dimmed).
  */
 class CarSurface(carContext: CarContext) {
 
@@ -31,6 +34,10 @@ class CarSurface(carContext: CarContext) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var surface: Surface? = null
     private var area: Box? = null
+    private var width = 0f
+    private var height = 0f
+    private val store = (carContext.applicationContext as DiagApp).background
+    private val background = BackgroundPainter(store)
     private var drawJob: Job? = null
 
     var painter: Painter? = null
@@ -42,6 +49,10 @@ class CarSurface(carContext: CarContext) {
     private val callback = object : SurfaceCallback {
         override fun onSurfaceAvailable(container: SurfaceContainer) {
             surface = container.surface
+            width = container.width.toFloat()
+            height = container.height.toFloat()
+            // Remember the car screen, so the phone can say which photo size fits it.
+            store.noteCarScreen(container.width, container.height)
             if (area == null) area = Box(0f, 0f, container.width.toFloat(), container.height.toFloat())
             start()
         }
@@ -91,6 +102,7 @@ class CarSurface(carContext: CarContext) {
             return
         }
         try {
+            background.draw(canvas, width, height)
             p.paint(canvas, a, dtMs)
         } finally {
             s.unlockCanvasAndPost(canvas)

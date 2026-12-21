@@ -63,6 +63,12 @@ battery / rail bars, in brand orange; a warning turns amber or coral with ⚠. T
 
 It never starts navigation, so Google Maps guidance keeps running when you switch apps.
 
+**Background photo:** the phone's **Car** tab picks a photo (Android photo picker, no storage permission) that
+is drawn centre-cropped and dimmed behind both car screens. The app keeps its own shrunk copy. After the first
+Android Auto session the tab shows the car screen's size and shape (e.g. `800 × 480 px (5:3)`) as the
+recommended photo size, and warns when a photo is too small or would lose a lot to cropping. A dimming slider
+(40–85 %) and a preview in the car screen's shape sit below.
+
 One-time phone setup: Android Auto settings → tap *Version* 10× → ⋮ → *Developer settings* →
 *Unknown sources* on (needed for a sideloaded app).
 

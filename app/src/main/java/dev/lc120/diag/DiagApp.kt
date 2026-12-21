@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import dev.lc120.diag.dashboard.DashboardModel
 import dev.lc120.diag.dashboard.TrendHistory
 import dev.lc120.diag.ac.AcHistory
+import dev.lc120.diag.background.BackgroundStore
 import java.io.File
 
 class DiagApp : Application() {
@@ -30,6 +31,9 @@ class DiagApp : Application() {
 
     /** The last minute of each dashboard value, for the phone's trend lines. */
     val trends = TrendHistory()
+
+    /** The car-screen background photo and its settings. */
+    val background by lazy { BackgroundStore(this) }
 
     /** The last 10 minutes of the status blocks and A/C-related values, for the car's A/C screen. */
     val ac = AcHistory()

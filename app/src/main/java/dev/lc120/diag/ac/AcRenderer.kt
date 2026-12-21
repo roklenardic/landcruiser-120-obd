@@ -5,6 +5,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
+import dev.lc120.diag.background.BackgroundPainter
 import dev.lc120.diag.dashboard.Box
 import dev.lc120.diag.toyota.Pid
 import dev.lc120.diag.toyota.Pids
@@ -43,7 +44,8 @@ class AcRenderer(
     )
 
     fun draw(canvas: Canvas, area: Box, history: AcHistory, nowMs: Long, connected: Boolean) {
-        canvas.drawColor(Tokens.SURFACE)
+        // Over the background (CarSurface): darken a photo further, the dense lines need a calm ground.
+        canvas.drawColor(BackgroundPainter.withAlpha(Tokens.SURFACE, 0.5f))
         val w = area.width
         val h = area.height
         fun x(f: Float) = area.left + f * w
