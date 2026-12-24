@@ -17,3 +17,6 @@ reference/
 keystore.properties
 *.jks
 *.keystore
+
+# Signed Play bundles (build output)
+release/

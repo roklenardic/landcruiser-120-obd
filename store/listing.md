@@ -42,6 +42,15 @@ Not affiliated with or endorsed by Toyota. Toyota and Land Cruiser are trademark
 
 ## Release notes
 
+### 3 (0.3)
+
+```
+<en-US>
+- Connects to the last used OBD adapter automatically when opened in Android Auto (switch in the phone's Car tab)
+- A/C screen no longer shows meaningless lanes from the road-speed byte
+</en-US>
+```
+
 ### 2 (0.2)
 
 ```
