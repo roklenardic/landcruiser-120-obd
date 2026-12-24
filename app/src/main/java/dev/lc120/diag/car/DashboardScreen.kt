@@ -17,6 +17,8 @@ import dev.lc120.diag.R
 import dev.lc120.diag.ac.AcHistory
 import dev.lc120.diag.dashboard.Box
 import dev.lc120.diag.dashboard.DashboardModel
+import dev.lc120.diag.dashboard.Gear
+import dev.lc120.diag.dashboard.GearHold
 import dev.lc120.diag.dashboard.DashboardRenderer
 import dev.lc120.diag.dashboard.Smoother
 import dev.lc120.diag.record.RecState
@@ -72,8 +74,13 @@ class DashboardScreen(
             .build()
     }
 
+    private val gearHold = GearHold()
+
     private fun drawFrame(canvas: Canvas, area: Box, dtMs: Double) {
-        val dash = DashboardModel.build(session.readings.value, System.currentTimeMillis())
+        val now = System.currentTimeMillis()
+        val built = DashboardModel.build(session.readings.value, now)
+        val standing = (built.speedKmh ?: 0.0) < Gear.MIN_SPEED_KMH
+        val dash = built.copy(gear = gearHold.step(built.gear, standing, now))
         for (g in dash.all) {
             val target = if (g.value == null) 0.0 else g.fraction.toDouble()
             shown[g.label] = smoother.step(shown[g.label] ?: target, target, dtMs)

@@ -26,7 +26,7 @@ object Pids {
     /** Manifold absolute pressure: the ECU sends kPa, shown in bar. */
     val MAP = Pid(0x0B, "MAP", "bar", true, 2) { it[0] / 100.0 }
     val RPM = Pid(0x0C, "Engine speed", "rpm", true) { (it[0] * 256 + it[1]) / 4.0 }
-    val SPEED = Pid(0x0D, "Vehicle speed", "km/h", true) { it[0].toDouble() }
+    val SPEED = Pid(0x0D, "Vehicle speed", "km/h", true) { it[0] * Tyres.SPEED_FACTOR }
     val MAF = Pid(0x10, "Air flow (MAF)", "g/s", true, 2) { (it[0] * 256 + it[1]) / 100.0 }
     val RUN_TIME = Pid(0x1F, "Engine run time", "s", true) { (it[0] * 256 + it[1]).toDouble() }
     val EGR_TARGET = Pid(0x2C, "Target EGR", "%", true, 1) { it[0] / 2.55 }
@@ -35,7 +35,7 @@ object Pids {
     val VOLTAGE = Pid(0x42, "Battery voltage", "V", true, 2) { (it[0] * 256 + it[1]) / 1000.0 }
 
     /** Multi-byte Toyota block; only the first byte (accelerator %) is known. */
-    val ACCEL_BLOCK = Pid(0xDD, "Accel position (DD)", "%", true, 1) { it[0] / 2.55 }
+    val ACCEL_BLOCK = Pid(0xDD, "Accelerator (ECU)", "%", true, 1) { it[0] / 2.55 }
 
     val UNKNOWN_D3 = Pid(0xD3, "D3 status bits (speed / brake)", "", false)
     val UNKNOWN_DF = Pid(0xDF, "DF block (rail pressure?)", "", false)
@@ -56,13 +56,13 @@ object Pids {
     val EGR_ERROR = Pid(0x2D, "EGR error", "%", true, 1) { it[0] / 1.28 - 100 }
 
     /** Accelerator pedal position sensors 1 and 2 (standard PIDs 49, 4A), % of 5 V. */
-    val PEDAL_1 = Pid(0x49, "Accel pedal sensor 1", "%", true, 1) { it[0] / 2.55 }
-    val PEDAL_2 = Pid(0x4A, "Accel pedal sensor 2", "%", true, 1) { it[0] / 2.55 }
+    val PEDAL_1 = Pid(0x49, "Pedal sensor A (VPA)", "%", true, 1) { it[0] / 2.55 }
+    val PEDAL_2 = Pid(0x4A, "Pedal sensor B (VPA2)", "%", true, 1) { it[0] / 2.55 }
 
     /** Read with the trouble codes: how long ago the codes were last cleared. */
-    val MIL_DISTANCE = Pid(0x21, "Distance with MIL on", "km", true) { (it[0] * 256 + it[1]).toDouble() }
+    val MIL_DISTANCE = Pid(0x21, "Distance with MIL on", "km", true) { (it[0] * 256 + it[1]) * Tyres.SPEED_FACTOR }
     val WARMUPS_SINCE_CLEAR = Pid(0x30, "Warm-ups since codes cleared", "", true) { it[0].toDouble() }
-    val DISTANCE_SINCE_CLEAR = Pid(0x31, "Distance since codes cleared", "km", true) { (it[0] * 256 + it[1]).toDouble() }
+    val DISTANCE_SINCE_CLEAR = Pid(0x31, "Distance since codes cleared", "km", true) { (it[0] * 256 + it[1]) * Tyres.SPEED_FACTOR }
     val TIME_SINCE_CLEAR = Pid(0x4E, "Time since codes cleared", "min", false) { (it[0] * 256 + it[1]).toDouble() }
     val CLEAR_HISTORY = listOf(DISTANCE_SINCE_CLEAR, WARMUPS_SINCE_CLEAR, TIME_SINCE_CLEAR, MIL_DISTANCE)
 

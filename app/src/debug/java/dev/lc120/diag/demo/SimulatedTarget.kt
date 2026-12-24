@@ -25,7 +25,7 @@ data class EngineState(
 )
 
 /**
- * A 40-second loop: idle with the A/C cycling, a pull through 1st–3rd with boost rising to 1 bar as rpm
+ * A 40-second loop: idle with the A/C cycling, a pull through 1st–3rd of the 6-speed with boost rising to 1 bar as rpm
  * climbs, a cruise in 4th, then lifting off and braking. Warm engine (89 °C).
  */
 object DemoDrive {
@@ -50,21 +50,24 @@ object DemoDrive {
         rpm, kmh, 0.1, 0.0, 5.0, 0.0, 600.0, 15.0, 0.0, false, compressor, true,
     )
 
+    /** km/h per 1000 rpm in each gear, as the dashboard estimates it. */
+    private val g = dev.lc120.diag.dashboard.Gear.KMH_PER_1000_RPM
+
     fun at(seconds: Double): EngineState {
         val t = seconds % LOOP_S
         val ac = (seconds % 20.0) in 3.0..7.0
         return when {
             t < 6 -> EngineState(760.0, 0.0, 0.0, 6.5, 14.0, 0.0, 300.0, 10.5, 60.0, true, ac, true)
-            t < 10 -> pull(lerp(900.0, 3000.0, (t - 6) / 4), 7.3, ac)
-            t < 10.8 -> shift(lerp(3000.0, 1900.0, (t - 10) / 0.8), 22.0, ac)
-            t < 16 -> pull(lerp(1900.0, 3200.0, (t - 10.8) / 5.2), 12.2, ac)
-            t < 16.8 -> shift(lerp(3200.0, 2350.0, (t - 16) / 0.8), 39.0, ac)
-            t < 24 -> pull(lerp(2350.0, 3300.0, (t - 16.8) / 7.2), 16.5, ac)
-            t < 24.8 -> shift(lerp(3300.0, 2250.0, (t - 24) / 0.8), 54.0, ac)
-            t < 34 -> EngineState(2250.0, 24.0 * 2.25, 0.25, 14.0, 35.0, 24.0, 650.0, 32.0, 40.0, false, ac, false)
+            t < 10 -> pull(lerp(900.0, 3000.0, (t - 6) / 4), g[0], ac)
+            t < 10.8 -> shift(lerp(3000.0, 1600.0, (t - 10) / 0.8), 3.0 * g[0], ac)
+            t < 16 -> pull(lerp(1600.0, 3200.0, (t - 10.8) / 5.2), g[1], ac)
+            t < 16.8 -> shift(lerp(3200.0, 2170.0, (t - 16) / 0.8), 3.2 * g[1], ac)
+            t < 24 -> pull(lerp(2170.0, 3000.0, (t - 16.8) / 7.2), g[2], ac)
+            t < 24.8 -> shift(lerp(3000.0, 2400.0, (t - 24) / 0.8), 3.0 * g[2], ac)
+            t < 34 -> EngineState(2400.0, 2.4 * g[3], 0.25, 14.0, 35.0, 24.0, 650.0, 32.0, 40.0, false, ac, false)
             else -> {
-                val rpm = lerp(2250.0, 950.0, (t - 34) / 6)
-                EngineState(rpm, 24.0 * rpm / 1000, 0.0, 0.0, 4.0, 0.0, 350.0, 9.0, 60.0, t > 36, ac, true)
+                val rpm = lerp(2400.0, 950.0, (t - 34) / 6)
+                EngineState(rpm, g[3] * rpm / 1000, 0.0, 0.0, 4.0, 0.0, 350.0, 9.0, 60.0, t > 36, ac, true)
             }
         }
     }
@@ -129,7 +132,7 @@ private class SimulatedTransport : Transport {
             0x05 -> listOf(b(DemoDrive.COOLANT + 40))
             0x0B -> listOf(b(DemoDrive.BARO_KPA + e.boostBar * 100))
             0x0C -> w(e.rpm * 4)
-            0x0D -> listOf(b(e.speed))
+            0x0D -> listOf(b(e.speed / dev.lc120.diag.toyota.Tyres.SPEED_FACTOR))
             0x0F -> listOf(b(DemoDrive.INTAKE + 40))
             0x10 -> w(e.maf * 100)
             0x1F -> w(900 + s)
@@ -144,7 +147,7 @@ private class SimulatedTransport : Transport {
             0x49 -> listOf(b(18 + e.accel * 0.6))
             0x4A -> listOf(b(34 + e.accel * 0.6))
             0xAD -> List(21) { 0 } + w(e.injMm3 * 51.2)
-            0xD3 -> listOf(b(e.speed), 0, 0, 0, if (e.brake) 3 else 0)
+            0xD3 -> listOf(b(e.speed / dev.lc120.diag.toyota.Tyres.SPEED_FACTOR), 0, 0, 0, if (e.brake) 3 else 0)
             0xDD -> listOf(b(e.accel * 2.55), 0x46, 0x20, 0x7A, 0xF6, 0xBA)
             0xE6 -> listOf((if (e.compressor) 0x20 else 0) or (if (e.brake) 0x04 else 0), 0x0C, 0x00)
             0xEE -> listOf(if (e.egrTarget > 0 && !e.brake) 0x08 else 0, if (e.accelReleased) 0x04 else 0)

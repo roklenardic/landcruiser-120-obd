@@ -39,7 +39,7 @@ class SessionKeepAliveTest {
         session.connect(FakeTarget())
         await("ready") { ready() }
         session.extraPids = setOf(Pids.SPEED)
-        await("speed read") { session.readings.value[Pids.SPEED.id]?.value == 42.0 }
+        await("speed read") { session.readings.value[Pids.SPEED.id]?.raw?.contains("2A") == true }
         assertEquals(PollMode.DASH, session.poll.value)
     }
 

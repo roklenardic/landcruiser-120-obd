@@ -77,19 +77,25 @@ A/C and electrical-load signals, fuel pump speed control, EGR VSV. These are in 
 `21DF`, `21EA`, `21EE`; decoding them needs a capture where those values change
 (e.g. A/C on/off, headlights on/off, longer revs).
 
-## Gear estimate (21 December 2026 drive)
+## Gear estimate (6-speed manual, 265/70 R17)
 
-There is no known gear signal, so the app estimates the gear from `1000 × speed / rpm`
-(`dashboard/Gear.kt`). The drive `captures/drive-20261221-065046.csv` shows five clusters of
-**7.3, 12.2, 16.5, 24.0, 30.0** (speed units per 1000 rpm), read as gears 1–5. Their steps follow the
-R150F ratios (4.313, 2.330, 1.436, 1.000, 0.838), and on that drive the gear sequence looks like real
-driving (long 4th, 3-2-stop-1-2-3-4).
+There is no known gear signal, so the app estimates the gear from `1000 × speed / rpm` (`dashboard/Gear.kt`).
+The drives on 21 and 24 December 2026 show clusters at about 7.3, 16.2, 23.8 and 30.0 km/h per 1000 rpm.
+They match Toyota's 6-speed manual (4.171, 2.190, 1.488, 1.193, 1.000, 0.799) with a 4.100 final drive on the
+**stock** 265/65 R17 tyre (776 mm): 8.6, 16.3, 24.0, 29.9, 35.7, 44.7. 2nd to 4th fit within 1 %; 1st reads
+low because the speed comes in whole km/h and lags when pulling away. The engine computer counts the gearbox
+output shaft and assumes the stock tyre, so the fitted 265/70 R17 (803 mm) do not move the clusters: they
+make the true speed about 3.5 % higher than the reading (and the speedometer). Since 24 December the app multiplies speed and the
+distance PIDs (`2121`, `2131`) by 803/776 (`toyota/Tyres.kt`), so it shows true speed; the raw byte is unchanged. 5th and 6th were not used on
+these drives (top speed 74 km/h). The first estimate took the four clusters as gears 1, 2, 3, 4 of a fit
+with an extra cluster, so it showed 3 in second gear and 2 never appeared.
 
-**Speed is km/h** (confirmed by the driver: top speed on that drive was 54 km/h). The clusters are
-about 0.63× what the factory R150F ratios with a 3.909 final drive and 265/65 R17 tyres would give
-(8.7, 16.1, 26.1, 37.4, 44.7), so this truck's overall gearing differs from those figures (final drive,
-tyres or gearbox not as assumed). The estimate is calibrated on the truck's own data, so it does not
-depend on them. The numbering 1–5 is still unconfirmed: check that the indicator matches the lever.
+## A/C compressor in the cold (24 December 2026)
+
+`21E6` byte 1 bit 5 (the A/C signal, `20`) stayed off for the whole 8-minute drive on 24 December while the
+stop-light bit in the same byte worked (252 samples). Intake air was 3–5 °C. On 21 December, at 8–11 °C,
+the same bit cycled 3–4 s on every ~25 s. Most likely the A/C system kept the compressor off in the cold
+(ambient/evaporator protection), not a decoding fault; confirm on a warmer day.
 
 **Clutch switch: candidates.** In the 12 December capture `21D3` byte 4 toggles `00`/`80` and `21EE`
 byte 1 toggles `00`/`08`. Every recording now holds both blocks as raw bytes (columns

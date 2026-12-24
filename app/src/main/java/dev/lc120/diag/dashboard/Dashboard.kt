@@ -29,11 +29,15 @@ data class Dashboard(
     val intake: Gauge,
     val battery: Gauge,
     val rail: Gauge,
+    /** Calculated engine load, 0–100 %: the vertical bar on the left edge. */
+    val load: Gauge = Gauge("LOAD", "%", null, "—", 0f, Severity.NORMAL, true),
     /** Estimated gear (1-based), null when unknown: standing, clutch in, or no fresh speed and rpm. */
     val gear: Int? = null,
+    /** Fresh road speed in km/h, null when stale. */
+    val speedKmh: Double? = null,
 ) {
     /** Every gauge, dials first. */
-    val all: List<Gauge> get() = listOf(boost, rpm, fuel, coolant, intake, battery, rail)
+    val all: List<Gauge> get() = listOf(boost, rpm, fuel, coolant, intake, battery, rail, load)
 }
 
 /** Turns session readings into the six car-screen gauges (scales and limits from the design spec). */
@@ -101,7 +105,9 @@ object DashboardModel {
                 if (it < 12.5 || it > 15.0) Severity.WARN else Severity.NORMAL
             },
             rail = gauge(Pids.RAIL, "RAIL", "bar", "%.0f", 0.0, 1600.0) { Severity.NORMAL },
+            load = gauge(Pids.LOAD, "LOAD", "%", "%.0f", 0.0, 100.0) { Severity.NORMAL },
             gear = gear,
+            speedKmh = if (speedStale) null else speed,
         )
     }
 

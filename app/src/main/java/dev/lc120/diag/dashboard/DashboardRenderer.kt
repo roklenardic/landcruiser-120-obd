@@ -60,6 +60,22 @@ class DashboardRenderer(
         val bars = listOf(dash.coolant, dash.battery, dash.intake, dash.rail)
         barsPanel(canvas, l.bars)
         bars.forEachIndexed { i, g -> bar(canvas, l.bars[i], g, shown) }
+        loadBar(canvas, l.load, dash.load, shown)
+    }
+
+    /** Engine load: a thin unlabelled vertical track filling from the bottom, 0–100 %. */
+    private fun loadBar(canvas: Canvas, b: Box, g: Gauge, shown: Map<String, Double>) {
+        val w = b.width
+        rect.set(b.left, b.top, b.right, b.bottom)
+        fill.color = Tokens.HAIRLINE
+        canvas.drawRoundRect(rect, w / 2, w / 2, fill)
+        val f = (shown[g.label] ?: g.fraction.toDouble()).coerceIn(0.0, 1.0).toFloat()
+        val color = CarPalette.fill(g.severity, g.stale)
+        if (g.value != null && color != null && f > 0.002f) {
+            rect.set(b.left, b.bottom - b.height * f, b.right, b.bottom)
+            fill.color = color
+            canvas.drawRoundRect(rect, w / 2, w / 2, fill)
+        }
     }
 
     /**

@@ -38,9 +38,9 @@ object CarText {
     private fun String.cap() = if (length <= MAX_STATUS) this else take(MAX_STATUS - 1) + "…"
 
     /** One Details row: value, unit and raw bytes, or "—" when missing or older than the stale limit. */
-    fun detail(pid: Pid, reading: Reading?, nowMs: Long): String {
+    fun detail(pid: Pid, reading: Reading?, nowMs: Long, staleMs: Long = DashboardModel.STALE_MS): String {
         val v = reading?.value
-        if (v == null || nowMs - reading.timeMs > DashboardModel.STALE_MS) return "—"
+        if (v == null || nowMs - reading.timeMs > staleMs) return "—"
         val text = String.format(Locale.US, "%.${pid.decimals}f", v)
         val unit = if (pid.unit.isEmpty()) "" else " ${pid.unit}"
         val raw = reading.raw.takeIf { it.isNotBlank() }?.let { "   raw $it" } ?: ""

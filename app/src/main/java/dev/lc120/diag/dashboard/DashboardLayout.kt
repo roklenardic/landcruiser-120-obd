@@ -13,8 +13,12 @@ data class Dial(val cx: Float, val cy: Float, val radius: Float)
 /**
  * Bars in order: coolant (left top), battery (right top), intake (left bottom), rail (right bottom).
  * [gear]: the gear indicator, in the top strip right of the status text.
+ * [load]: the engine-load track, a thin vertical bar on the left edge, unlabelled.
  */
-data class Layout(val status: Box, val boost: Dial, val rpm: Dial, val fuel: Dial, val bars: List<Box>, val gear: Box)
+data class Layout(
+    val status: Box, val boost: Dial, val rpm: Dial, val fuel: Dial, val bars: List<Box>, val gear: Box,
+    val load: Box,
+)
 
 /** Status strip with the gear, three dials (boost, rpm, consumption), a 2×2 block of bars. */
 object DashboardLayout {
@@ -45,6 +49,12 @@ object DashboardLayout {
         fun bar(col: Pair<Float, Float>, row: Int) =
             Box(col.first, barTop + row * barH, col.second, barTop + (row + 1) * barH)
 
-        return Layout(status, boost, rpm, fuel, listOf(bar(leftCol, 0), bar(rightCol, 0), bar(leftCol, 1), bar(rightCol, 1)), gear)
+        // Load: left of the boost dial and the bar panel (which starts about 0.027 w in).
+        val load = Box(x(0.008f), y(0.14f), x(0.020f), y(0.97f))
+
+        return Layout(
+            status, boost, rpm, fuel, listOf(bar(leftCol, 0), bar(rightCol, 0), bar(leftCol, 1), bar(rightCol, 1)), gear,
+            load,
+        )
     }
 }

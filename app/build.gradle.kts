@@ -17,8 +17,8 @@ android {
         minSdk = 31
         targetSdk = 36
         // Raise versionCode for every upload to Play.
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
     }
 
     // Upload key for Play (Play App Signing re-signs for devices). keystore.properties and the key stay

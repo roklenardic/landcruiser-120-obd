@@ -42,6 +42,17 @@ Not affiliated with or endorsed by Toyota. Toyota and Land Cruiser are trademark
 
 ## Release notes
 
+### 4 (0.4)
+
+```
+<en-US>
+- Engine load bar on the left of the car dashboard
+- Gear indicator for the 6-speed manual (2nd gear was skipped), steadier between readings
+- Speed corrected for 265/70 R17 tyres
+- Details: values no longer blank between readings; tap a value for an explanation and normal ranges
+</en-US>
+```
+
 ### 3 (0.3)
 
 ```

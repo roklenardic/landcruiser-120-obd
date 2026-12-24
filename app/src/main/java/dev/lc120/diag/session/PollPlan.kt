@@ -12,6 +12,12 @@ enum class PollMode { OFF, LIVE, RAW, DASH, DETAILS, AC }
  * a clutch press is caught however many extras there are), and the [rare] values every [rareEvery]
  * cycles (starting with cycle 0).
  */
+/**
+ * Seconds per question in the estimates: the truck answers in about 56 ms (median) and 62 ms on average
+ * (7,153 answers in 443 s on the 21 December drive, multi-frame blocks included), so 0.08 s leaves a margin.
+ */
+const val PER_COMMAND_S = 0.08
+
 class PollPlan(
     val fast: List<Pid>,
     val slow: List<Pid> = emptyList(),
@@ -45,7 +51,7 @@ class PollPlan(
         get() = fast.size + (if (slow.isEmpty()) 0 else 1) + (if (extra.isEmpty()) 0 else 1) + (if (watch.isEmpty()) 0 else 1)
 
     /** Rough seconds between two updates of [pid] in this plan; null when the plan does not poll it. */
-    fun periodSeconds(pid: Pid, perCommandS: Double = 0.12): Double? {
+    fun periodSeconds(pid: Pid, perCommandS: Double = PER_COMMAND_S): Double? {
         val cycle = cycleLength * perCommandS
         return when (pid) {
             in fast -> cycle
@@ -61,13 +67,13 @@ class PollPlan(
      * Rough seconds between two updates of one slow value: each cycle asks the fast values plus one
      * slow value, at about [perCommandS] per question. With no slow list, the time of one cycle.
      */
-    fun slowPeriodSeconds(perCommandS: Double = 0.12): Double =
+    fun slowPeriodSeconds(perCommandS: Double = PER_COMMAND_S): Double =
         if (slow.isEmpty()) fast.size * perCommandS else slow.size * (fast.size + 1) * perCommandS
 }
 
 object PollPlans {
-    /** The dials, plus road speed in the same cycle as rpm for the gear estimate. */
-    private val DASH_FAST = listOf(Pids.RPM, Pids.MAP, Pids.SPEED)
+    /** The dials and the load bar, plus road speed in the same cycle as rpm for the gear estimate. */
+    private val DASH_FAST = listOf(Pids.RPM, Pids.MAP, Pids.SPEED, Pids.LOAD)
 
     /** Status blocks: A/C signal and brake (E6), road speed (D3), EGR valve and accelerator contact (EE). */
     private val STATUS = listOf(Pids.STATUS_E6, Pids.UNKNOWN_D3, Pids.UNKNOWN_EE)
